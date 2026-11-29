@@ -246,6 +246,21 @@
 ;;     shrink and regrow 26 ms apart can reach Node as a single SIGWINCH, and
 ;;     Node drops one that reports the size it already had.
 
+;;
+;; 15. Every session start logged "peculiar error: -32601, "Method not found"".
+;;     The package's MCP tools server signals `json-rpc-error' for a request it
+;;     cannot serve, but never defines that condition, so its own handler does
+;;     not catch it: no answer goes out and the connection stays open.  Claude
+;;     Code now opens with a version probe the server does not know
+;;     (`server/discover'), and waited out a five-second timeout for it before
+;;     the Emacs tools connected.  A tool call naming an unknown tool or
+;;     missing an argument hung in the same way.  We give the condition a
+;;     definition and answer the request with the error and its id
+;;     (`ps/claude--mcp-answer-error').  The definition deliberately leaves out
+;;     `error': the package's catch-all handler would otherwise take it and
+;;     reply with no id and the wrong code, which answers nothing.  Still
+;;     unfixed upstream at 3e742ae (November 2026).
+
 ;;; Code:
 
 (require 'seq)
@@ -264,6 +279,8 @@
 (defvar claude-code-ide-mcp--buffer-cache-valid)
 (declare-function claude-code-ide-mcp--create-diff-buffers "claude-code-ide-mcp-handlers")
 (declare-function claude-code-ide-mcp-handle-open-file "claude-code-ide-mcp-handlers")
+(declare-function claude-code-ide-mcp-http-server--send-json-error "claude-code-ide-mcp-http-server")
+(declare-function ws-body "web-server")
 (declare-function eat--process-output-queue "eat")
 (declare-function eat-term-size "eat")
 (declare-function eat-term-redisplay "eat")
@@ -1150,6 +1167,28 @@ is guarded by `ps/claude--session-buffer-p'."
     (ps/claude-session-keys-mode 1)
     (add-hook 'post-command-hook #'ps/claude--note-panel-input nil t)))
 
+(defun ps/claude--mcp-answer-error (orig-fn request)
+  "Call ORIG-FN on REQUEST, answering it when it signals `json-rpc-error'.
+See fix #15 in the Commentary."
+  (condition-case err
+      (funcall orig-fn request)
+    (json-rpc-error
+     (claude-code-ide-mcp-http-server--send-json-error
+      request
+      (alist-get 'id (json-parse-string (ws-body request)
+                                        :object-type 'alist))
+      (nth 1 err) (nth 2 err)))))
+
+(defun ps/claude--mcp-error-setup ()
+  "Make the MCP tools server answer requests it cannot serve.  Idempotent."
+  ;; Not `define-error', which adds `error' to the conditions.  Left alone
+  ;; once the package defines it, when the package's handler takes over.
+  (unless (get 'json-rpc-error 'error-conditions)
+    (put 'json-rpc-error 'error-conditions '(json-rpc-error))
+    (put 'json-rpc-error 'error-message "JSON-RPC error"))
+  (advice-add 'claude-code-ide-mcp-http-server--handle-post
+              :around #'ps/claude--mcp-answer-error))
+
 (defun ps/claude-setup ()
   "Apply Claude Code IDE window-size, working-directory and reliability tweaks.
 Sets `claude-code-ide-window-width' from `ps/claude-window-width', installs
@@ -1166,6 +1205,7 @@ installs the per-buffer mode line and its cache and context status, stops sessio
 eat's rows and anchors their windows on eat's display region directly,
 binds Cmd-V to send pasted text to the
 process instead of the buffer, makes one Escape press send one Escape,
+answers MCP requests the package leaves unanswered,
 and stops a running session from prompting
 when Emacs quits.  Idempotent."
   (setq claude-code-ide-window-width ps/claude-window-width)
@@ -1200,6 +1240,7 @@ when Emacs quits.  Idempotent."
   (advice-add 'claude-code-ide--terminal-position-keeper
               :override #'ps/claude--synchronize-scroll)
   (ps/claude-status-setup)
+  (ps/claude--mcp-error-setup)
   (advice-add 'save-buffers-kill-emacs
               :before #'ps/claude--clear-exit-queries)
   (add-hook 'eat-mode-hook #'ps/claude--setup-buffer)

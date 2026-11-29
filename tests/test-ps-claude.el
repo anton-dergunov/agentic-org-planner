@@ -695,6 +695,37 @@ with no selection: lines in the person's view mean nothing in the other file."
                      "/tmp/inbox/triage.org")))
     (set-buffer-modified-p nil)))
 
+(ert-deftest ps/claude-test-mcp-answers-unservable-requests ()
+  "A request the MCP server cannot serve is answered under its own id.
+The stand-in handler catches `error', as the package's does, which must not
+get to see it; a request that works, and any other error, pass through."
+  (let (sent (old (get 'json-rpc-error 'error-conditions)))
+    (unwind-protect
+        (cl-letf (((symbol-function
+                    'claude-code-ide-mcp-http-server--handle-post) #'ignore)
+                  ((symbol-function 'ws-body) #'identity)
+                  ((symbol-function
+                    'claude-code-ide-mcp-http-server--send-json-error)
+                   (lambda (_request id code message)
+                     (push (list id code message) sent))))
+          (put 'json-rpc-error 'error-conditions nil)
+          (ps/claude--mcp-error-setup)
+          (dolist (id '(7 "a-1"))
+            (ps/claude--mcp-answer-error
+             (lambda (_)
+               (condition-case nil
+                   (signal 'json-rpc-error (list -32601 "Method not found"))
+                 (error (push 'swallowed sent))))
+             (json-encode `((id . ,id) (method . "server/discover")))))
+          (should (equal sent '(("a-1" -32601 "Method not found")
+                                (7 -32601 "Method not found"))))
+          (setq sent nil)
+          (should (eq (ps/claude--mcp-answer-error (lambda (_) 'ok) "{}") 'ok))
+          (should-error (ps/claude--mcp-answer-error
+                         (lambda (_) (error "Other")) "{}"))
+          (should-not sent))
+      (put 'json-rpc-error 'error-conditions old))))
+
 (ert-deftest ps/claude-test-permission-mode-flag ()
   "The mode is added to the user's own flags, unless they name one."
   (cl-flet ((flags (mode extra)

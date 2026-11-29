@@ -147,6 +147,13 @@ and under a dialog the last mode stands. It is screen text and may be reworded;
 then the warning is lost and the footer itself still says it. The mode
 stays in the footer as well: no setting was found that hides it.
 
+**Every MCP request gets an answer.** The package's tools server drops a request
+it cannot serve, because the error it signals is never defined and so escapes its
+handler. Claude Code's opening version probe is such a request, so every session
+start logged an error and reached the Emacs tools five seconds late. The error is
+now defined and sent back under the request's own id, which Claude takes as "an
+older server" at once. Upstream still has the defect as of November 2026.
+
 **Tall glyphs are handled globally.** Claude's spinner, bullets and emoji used
 to raise the line height and make the text below them jump. That is fixed by
 `face-font-rescale-alist`, not per buffer, since `line-height` can raise a line

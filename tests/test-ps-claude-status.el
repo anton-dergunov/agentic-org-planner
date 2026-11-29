@@ -87,6 +87,73 @@
                  "950 tokens"))
   (should (equal (ps/claude-status--render nil 0) "")))
 
+;;; Permission mode
+
+(defun ps/claude-status-test--screen (footer)
+  "Return the end of a screen of Claude Code 2.1.332 with FOOTER."
+  (concat "⏺ Done.\n\n"
+          (make-string 40 ?─) "\n❯ hello\n" (make-string 40 ?─)
+          "\n\n" footer "\n\n"))
+
+(ert-deftest ps/claude-status-test-parse-mode ()
+  "The footers as Claude draws them, also cut short by a narrow panel."
+  (pcase-dolist (`(,footer ,mode)
+                 '(("  ⏸ manual mode on · ? for shortcuts · ← for agents" "manual mode")
+                   ("  ⏸ manual mode on" "manual mode")
+                   ("  ⏸ plan mode on (shift+tab to cycle) · ← …" "plan mode")
+                   ("  ⏵⏵ accept edits on (shift+tab to cycle) ·" "accept edits")
+                   ("  ⏵⏵ auto mode on (shift+tab to cycle)" "auto mode")
+                   ("  ⏵⏵ don't ask on (shift+tab to cycle)" "don't ask")
+                   ("  ⏵⏵ bypass permissions on (shift+tab to cycle)"
+                    "bypass permissions")))
+    (should (equal (ps/claude-status--parse-mode
+                    (ps/claude-status-test--screen footer))
+                   mode))))
+
+(ert-deftest ps/claude-status-test-parse-mode-ignores-conversation ()
+  "Text about modes is not the footer, nor is a footer quoted further up."
+  (should-not (ps/claude-status--parse-mode ""))
+  (should-not (ps/claude-status--parse-mode
+               (ps/claude-status-test--screen "  Enter to confirm")))
+  (should-not (ps/claude-status--parse-mode
+               "⏺ You have auto mode on.\n❯ is auto mode on?\n"))
+  (should (equal (ps/claude-status--parse-mode
+                  (concat "  ⏵⏵ auto mode on (shift+tab to cycle)\n"
+                          (ps/claude-status-test--screen "  ⏸ manual mode on")))
+                 "manual mode"))
+  (should-not (ps/claude-status--parse-mode
+               (concat "  ⏵⏵ auto mode on (shift+tab to cycle)\n"
+                       (ps/claude-status-test--screen "  Esc to cancel")))))
+
+(ert-deftest ps/claude-status-test-mode-warning ()
+  "Only a mode that acts without asking is shown, ahead of the rest."
+  (let ((ps/claude-status-warn-mode t))
+    (dolist (mode '(nil "manual mode" "plan mode"))
+      (should (equal (ps/claude-status--render '(:tokens 950) 0 mode)
+                     "950 tokens")))
+    (let ((text (ps/claude-status--render '(:tokens 950) 0 "auto mode")))
+      (should (equal text "auto mode · 950 tokens"))
+      (should (eq (get-text-property 0 'face text) 'error)))
+    (should (equal (ps/claude-status--render nil 0 "accept edits")
+                   "accept edits")))
+  (let ((ps/claude-status-warn-mode nil))
+    (should (equal (ps/claude-status--render nil 0 "auto mode") ""))))
+
+(ert-deftest ps/claude-status-test-mode-follows-the-footer ()
+  "A mode change shows before any reply; a dialog hides the footer, not it."
+  (ps/claude-status-test--with-session
+    (let ((ps/claude-status-warn-mode t) footer)
+      (cl-letf (((symbol-function 'ps/claude-status--screen)
+                 (lambda () (ps/claude-status-test--screen footer))))
+        (pcase-dolist (`(,shown ,expected)
+                       '(("  ⏸ manual mode on" "")
+                         ("  ⏵⏵ auto mode on" "auto mode")
+                         ("  Enter to confirm · Esc to cancel" "auto mode")
+                         ("  ⏸ manual mode on" "")))
+          (setq footer shown)
+          (ps/claude-status--refresh 0)
+          (should (equal (ps/claude-status-string) expected)))))))
+
 ;;; Sessions
 
 (ert-deftest ps/claude-status-test-counts-down-and-picks-up-replies ()

@@ -63,10 +63,13 @@ never reports such files and its sender finds the session by the current
 buffer's project, so those sends go to the vault's session explicitly. The
 module that owns a file can override what is reported for it through
 `ps/claude-report-file-functions`, rather than `ps-claude.el` knowing about it:
-another file in its place, or `:none` for no file at all. The info-triage queue
-answers `:none`. Reporting `triage.md` or the item under the cursor in its place
-was tried and was noise: the badge stayed while nothing was selected, and a bare
-`/route` acted on that one item. "No file" is sent as an empty path rather than
+another file in its place, or `:none` for no file at all. The whole info-triage
+inbox answers `:none`: items and captures are opened to read while the
+conversation is about something else, and each had to be deleted from the prompt.
+Reporting only the vault's Org files was the alternative, but it would also lose
+notes and papers one does ask about. For the queue, reporting `triage.md` or the
+item under the cursor in its place was tried and was noise: the badge stayed while
+nothing was selected, and a bare `/route` acted on that one item. "No file" is sent as an empty path rather than
 as silence, because the CLI shows no badge and attaches nothing for an empty
 path, so it clears the last file shown.
 
@@ -132,6 +135,17 @@ the cache lasts an hour (plan usage) or five minutes (usage credits). The comman
 is passed with `--settings` to the panel's sessions only. The price is one blank
 row above Claude's footer, which an empty status line keeps.
 
+**Sessions start in manual mode, and any other mode that acts unasked is
+shown.** Since 2.1.284 Claude Code starts in auto mode when no setting names
+another. A turn that only reads looks the same in both, so a session in auto
+passed for manual for 28 minutes, until edits to the notes went through without a
+prompt. `ps/claude-permission-mode` passes `--permission-mode`, which leaves
+Shift+Tab working. The mode line adds a warning, read from Claude's footer by the
+status poll: the footer is always drawn, in a narrow panel and while typing too,
+and under a dialog the last mode stands. It is screen text and may be reworded;
+then the warning is lost and the footer itself still says it. The mode
+stays in the footer as well: no setting was found that hides it.
+
 **Tall glyphs are handled globally.** Claude's spinner, bullets and emoji used
 to raise the line height and make the text below them jump. That is fixed by
 `face-font-rescale-alist`, not per buffer, since `line-height` can raise a line
@@ -183,6 +197,12 @@ half" rendering bug, so any guard there must be tightly gated. From timers, use
   row, but neither file's format is documented.
 - **A fixed one-hour cache timer from the end of the last turn**, as carrel does.
   Wrong once the plan's limit is reached and the cache drops to five minutes.
+- **Other sources for the permission mode.** The `statusLine` JSON does not hold
+  it, although a mode change re-runs the command. Hooks get it, but only when
+  something runs, not on Shift+Tab. The transcript lags and is undocumented.
+- **`disableAutoMode`, or `ask` rules for Edit and Write, in the vault.** The first
+  removes auto mode where it is sometimes wanted; the second makes accept edits
+  useless and misses shell writes.
 - **Deleting the report from `kill-buffer-hook`.** Stopping a session makes the
   package kill the buffer with that hook bound to nil; the poll sweeps instead.
 

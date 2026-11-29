@@ -161,9 +161,9 @@
 ;;     `ps/claude-report-file-functions': another file in its place (a view
 ;;     of a copy meant for agents), reported with no selection since lines in
 ;;     the person's view mean nothing in the other file, or `:none' for no
-;;     file at all.  The info-triage queue answers `:none' -- reporting it,
-;;     or the item under the cursor, was noise that made a bare prompt act on
-;;     one line.  "No file" is an empty path, not silence: the CLI shows no
+;;     file at all.  The whole info-triage inbox answers `:none' -- reporting
+;;     the queue, the item under the cursor or an item you opened was noise
+;;     that had to be deleted from the prompt each time.  "No file" is an empty path, not silence: the CLI shows no
 ;;     badge and attaches nothing for an empty path, so this clears what it
 ;;     last showed, where sending nothing would leave the previous file's
 ;;     badge standing.  The file you were last in is only reported while
@@ -259,6 +259,7 @@
 (declare-function claude-code-ide-mcp--on-open "claude-code-ide-mcp")
 (declare-function claude-code-ide-mcp--get-current-selection "claude-code-ide-mcp")
 (declare-function claude-code-ide-mcp--get-session-for-project "claude-code-ide-mcp")
+(defvar claude-code-ide-cli-extra-flags)
 (defvar claude-code-ide-mcp--buffer-session-cache)
 (defvar claude-code-ide-mcp--buffer-cache-valid)
 (declare-function claude-code-ide-mcp--create-diff-buffers "claude-code-ide-mcp-handlers")
@@ -324,6 +325,16 @@ throttled and line-clipped; an isolated resize -- one arriving more than
 this long after the previous attempt -- never is."
   :type 'number
   :group 'claude-code-ide)
+
+(defcustom ps/claude-permission-mode "manual"
+  "Permission mode a session starts in, or nil to leave it to Claude Code.
+Left to itself, Claude Code 2.1.284 and later start in auto mode unless its
+settings name another, and a turn that only reads looks the same in both.
+Shift+Tab in the panel still changes the mode of a running session."
+  :type '(choice (const :tag "Claude Code's own default" nil)
+                 (const "manual") (const "plan") (const "acceptEdits")
+                 (const "auto") (string :tag "Other"))
+  :group 'ps)
 
 (defcustom ps/claude-selection-max-lines 500
   "Largest selection, in lines, sent to Claude as text.
@@ -1098,9 +1109,23 @@ failure in here."
         (when (ps/claude--exit-query-process-p proc)
           (set-process-query-on-exit-flag proc nil))))))
 
+(defun ps/claude--permission-mode-advice (orig-fn &rest args)
+  "Call ORIG-FN with ARGS, adding the flag for `ps/claude-permission-mode'.
+A mode named in the user's own extra flags wins."
+  (let* ((flags (or claude-code-ide-cli-extra-flags ""))
+         (claude-code-ide-cli-extra-flags
+          (if (and ps/claude-permission-mode
+                   (not (string-match-p "--permission-mode\\_>" flags)))
+              (string-trim (concat flags " --permission-mode "
+                                   (shell-quote-argument
+                                    ps/claude-permission-mode)))
+            claude-code-ide-cli-extra-flags)))
+    (apply orig-fn args)))
+
 (defun ps/claude--install-mode-line ()
   "Replace the default eat mode line with a label and the session's status.
-The status (cache time left, context size) is `ps-claude-status.el'."
+The status (permission mode, cache time left, context size) is
+`ps-claude-status.el'."
   (when (ps/claude--session-buffer-p (current-buffer))
     (setq-local mode-line-format
                 '(" " (:propertize "Claude Code" face mode-line-emphasis)
@@ -1130,6 +1155,7 @@ is guarded by `ps/claude--session-buffer-p'."
 Sets `claude-code-ide-window-width' from `ps/claude-window-width', installs
 the debounced resize-resync/re-anchor hook and the drag reflow throttle,
 makes Claude repaint after a resize it was never told about,
+starts sessions in `ps/claude-permission-mode',
 pins the working directory and project key to `my-org-base-directory',
 keeps Claude told about the open file and the selected lines (see fix #10
 in the Commentary), silences the post-write \"Reread from disk?\" race for
@@ -1146,6 +1172,8 @@ when Emacs quits.  Idempotent."
   (add-hook 'window-size-change-functions #'ps/claude--on-window-size-change)
   (advice-add 'claude-code-ide--get-working-directory
               :override #'ps/claude--working-directory)
+  (advice-add 'claude-code-ide--build-claude-command
+              :around #'ps/claude--permission-mode-advice)
   (advice-add 'claude-code-ide-mcp--get-buffer-project
               :around #'ps/claude--buffer-project-advice)
   (advice-add 'claude-code-ide-mcp--get-current-selection

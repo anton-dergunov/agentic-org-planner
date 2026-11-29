@@ -157,8 +157,12 @@ worth doing.
 
 The report runs without permission prompts, so the user can leave it unattended:
 the skill pre-approves reading tools for the turn that invokes it, and nothing else.
-Read with Read, Grep and Glob, and keep any shell command to one simple read
-(`grep`, `head`, `sed -n`, `ls`, `wc`), with absolute paths instead of `cd`. A `for`
+Read with Read, search with `grep` and list with `ls` or `find`, through Bash: most
+sessions have no Grep or Glob tool, so call those only if yours lists them. Keep any
+shell command to one simple read (`grep`, `head`, `sed -n`, `ls`, `wc`), with absolute
+paths instead of `cd`. **Quote every glob** (`--include='*.md'`): the shell is zsh, where
+an unquoted one that matches nothing fails the command. For columns use `cut` or Read,
+not `awk`, which is not pre-approved; the tools are macOS's, so no `cat -A`. A `for`
 or `while` loop, `curl` or a `python3` script is not pre-approved: it stops the report
 on a prompt nobody is watching for. Compare two lists yourself from two plain reads
 (an inbox's headings and its `ls`) instead of looping over them. **Quote paths that

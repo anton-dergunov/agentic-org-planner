@@ -62,13 +62,19 @@
 ;; rebuilt, since it is tied to the code signature.
 ;; `ps/info-triage--failure-hint' turns that message into the thing to do.
 ;;
-;; The assistant panel is never told about the queue, nor about a selection
-;; in it: `ps/info-triage--report-file' answers `:none' on
-;; `ps/claude-report-file-functions'.  `triage.org' holds strictly less than
-;; `triage.md', so it is never what an agent should read; and reporting
+;; The assistant panel is never told about the queue or any other file under
+;; `ps/info-triage-unreported-directory', nor about a selection in one:
+;; `ps/info-triage--report-file' answers `:none' on
+;; `ps/claude-report-file-functions'.  Items and the captures they link to are
+;; opened all through a routing conversation, to read, and each one put itself
+;; into the next prompt.  As for the queue, `triage.org' holds strictly less
+;; than `triage.md', so it is never what an agent should read; and reporting
 ;; `triage.md' or the item under the cursor in its place was noise -- a
 ;; badge that stayed while nothing was selected, and a bare `/route' that
 ;; acted on that one item.  You ask with `/route triage' or by naming items.
+;; The directory is an option of its own rather than the parent of
+;; `ps/info-triage-directory': an inbox pointed straight at ~/inbox/ would
+;; otherwise silence the whole home directory.
 
 ;;; Code:
 
@@ -132,6 +138,13 @@ into it would take the list away every time.
 Turn it off for one window at a time: the item replaces the queue and `‹'
 brings it back."
   :type 'boolean
+  :group 'ps/info-triage)
+
+(defcustom ps/info-triage-unreported-directory
+  (expand-file-name "~/info-triage-inbox/")
+  "Directory whose files the assistant panel is never told you are in.
+Nil leaves out only the queue itself."
+  :type '(choice (const :tag "Only the queue" nil) directory)
   :group 'ps/info-triage)
 
 (defcustom ps/info-triage-external-command "code"
@@ -218,9 +231,18 @@ the queue no longer carries a drawer -- see this file's Commentary."
     (expand-file-name name ps/info-triage-directory)))
 
 (defun ps/info-triage--report-file ()
-  "Return `:none' in the queue, so the assistant panel is told of no file.
+  "Return `:none' in an inbox file, so the assistant panel is told of no file.
+That is the queue and everything in `ps/info-triage-unreported-directory'.
 Nil in any other buffer.  On `ps/claude-report-file-functions'."
-  (when (ps/info-triage-queue-buffer-p)
+  (when (or (ps/info-triage-queue-buffer-p)
+            (and buffer-file-name
+                 ps/info-triage-unreported-directory
+                 ;; With its trailing slash, so that a sibling whose name
+                 ;; merely starts the same is not taken for it.
+                 (string-prefix-p
+                  (file-name-as-directory
+                   (file-truename ps/info-triage-unreported-directory))
+                  (file-truename buffer-file-name))))
     :none))
 
 (defun ps/info-triage--item-label ()
@@ -896,7 +918,7 @@ bindings."
 ;;;###autoload
 (defun ps/info-triage-setup ()
   "Recognise the info-triage queue whenever it is opened.
-Also keeps the queue out of what the assistant panel is told."
+Also keeps the inbox out of what the assistant panel is told."
   (add-hook 'org-mode-hook #'ps/info-triage--maybe-enable)
   (add-hook 'ps/claude-report-file-functions #'ps/info-triage--report-file))
 

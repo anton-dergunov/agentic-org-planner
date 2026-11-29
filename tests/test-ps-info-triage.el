@@ -162,7 +162,8 @@ one you stop reading, which is the opposite of what a delete prompt is for."
   "The assistant panel is told of no file while you are in the queue, on an
 item or between items; any other file is left alone."
   (ps/info-triage-test--in-queue
-    (let ((ps/info-triage-directory "/nowhere/inbox/"))
+    (let ((ps/info-triage-directory "/nowhere/inbox/")
+          (ps/info-triage-unreported-directory nil))
       (setq buffer-file-name "/nowhere/inbox/triage.org")
       (ps/info-triage-test--goto 2)
       (forward-line 1)
@@ -174,6 +175,25 @@ item or between items; any other file is left alone."
       (setq buffer-file-name "/nowhere/inbox/notes.org")
       (should-not (ps/info-triage--report-file))
       (set-buffer-modified-p nil))))
+
+(ert-deftest ps/info-triage--report-file-keeps-the-inbox-from-the-panel ()
+  "No file of the inbox is reported, whichever route it is in and however
+deep; a file outside it is, also one in a sibling named alike."
+  (let ((ps/info-triage-directory "/nowhere/inbox/info/")
+        (ps/info-triage-unreported-directory "/nowhere/inbox"))
+    (with-temp-buffer
+      (pcase-dolist (`(,file ,answer)
+                     '(("/nowhere/inbox/info/triage.org" :none)
+                       ("/nowhere/inbox/info/triage.md" :none)
+                       ("/nowhere/inbox/info/2026-10-02_97/index.md" :none)
+                       ("/nowhere/inbox/info/2026-10-02_97/raw/page.txt" :none)
+                       ("/nowhere/inbox/job/2026-10-02_3/index.md" :none)
+                       ("/nowhere/inbox-old/info/index.md" nil)
+                       ("/nowhere/org/Inbox.org" nil)
+                       (nil nil)))
+        (setq buffer-file-name file)
+        (should (eq (ps/info-triage--report-file) answer)))
+      (setq buffer-file-name nil))))
 
 ;;; -------------------------------------------------------
 ;;; Availability -- what the menu is gated on

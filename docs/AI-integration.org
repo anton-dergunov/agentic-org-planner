@@ -41,12 +41,25 @@ long as it is still on screen: once no window shows it, it is no longer
 mentioned.
 
 Some files are never mentioned, not even a selection in them; while you are in
-one, the panel shows no file. The [[file:Info-triage.org][Info triage]] queue is one: it is a list for you,
-and the assistant reads the full version of it when you ask with
-=/route triage=.
+one, the panel shows no file. Everything in the [[file:Info-triage.org][Info triage]] inbox is like that,
+the queue and the captures alike: you open them to read, and the assistant reads
+the inbox itself when you ask with =/route triage=.
+
+* What it may do without asking
+A session starts in manual mode: the assistant asks before each edit, and before
+each command that isn't already allowed. =Shift+Tab= in the panel moves on to the
+other modes for that session. While it is in one that lets the assistant act without asking
+(auto, accept edits, …), the panel's mode line says so in red, for example
+=auto mode=.
+
+To start in another mode, set =ps/claude-permission-mode=; nil leaves the choice to
+the assistant's own settings, which without one of yours means auto mode. This
+covers the panel only. For sessions you start in a terminal or in VS Code, set
+=permissions.defaultMode= to =default= in your vault's
+=.claude/settings.local.json=.
 
 * Cache time and context size
-The panel's mode line shows two things about the conversation, such as
+The panel's mode line also shows two things about the conversation, such as
 =cache 47 min · 138k tokens=:
 
 - *How long the cache lasts.* While it does, your next message re-reads the

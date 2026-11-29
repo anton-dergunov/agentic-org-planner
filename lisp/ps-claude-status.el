@@ -1,8 +1,8 @@
 ;;; ps-claude-status.el --- Cache countdown and context size for Claude Code -*- lexical-binding: t; -*-
 
 ;;; Commentary:
-;; The panel's mode line shows how long Claude's prompt cache stays warm and
-;; how many tokens are in the context.  `ps-claude.el' calls in from three
+;; The panel's mode line shows how long Claude's prompt cache stays warm, how
+;; many tokens are in the context, and a warning when Claude may act unasked.  `ps-claude.el' calls in from three
 ;; places: `ps/claude-status-setup' once, `ps/claude-status-attach' for each
 ;; session buffer, `ps/claude-status-string' from the mode line.
 ;;
@@ -34,10 +34,20 @@
 ;; watch (see `ps-file-notify.el'), and it only marks the mode line for update
 ;; when the text changed: nothing is added to eat's output path, and a forced
 ;; redisplay there is what breaks the panel (design/ai/claude-code-panel.md).
+;;
+;; The permission mode is not in the report, so the same poll reads it off
+;; Claude's footer, whose row is always drawn except under a dialog, when the
+;; last mode seen stands.  Only the last rows of the screen are looked at, and
+;; the row must start with the footer's symbol: a reply that mentions "auto
+;; mode on" is not one.  Manual and plan show nothing, so a wording change in
+;; Claude Code costs the warning and never raises a false one.
 
 ;;; Code:
 
 (defvar claude-code-ide-cli-extra-flags)
+(defvar eat-terminal)
+(declare-function eat-term-display-beginning "eat")
+(declare-function eat-term-end "eat")
 
 (defcustom ps/claude-status-enable t
   "Whether the Claude Code panel shows cache time and context size.
@@ -61,6 +71,12 @@ Read when the first session starts."
   :type 'number
   :group 'ps)
 
+(defcustom ps/claude-status-warn-mode t
+  "Whether to warn when Claude may act without asking first.
+That is every permission mode but manual and plan."
+  :type 'boolean
+  :group 'ps)
+
 (defvar ps/claude-status-settings-file
   (expand-file-name "agent/claude-status-settings.json" user-emacs-directory)
   "The settings file handed to `claude', holding the status line command.")
@@ -73,6 +89,9 @@ Read when the first session starts."
 
 (defvar-local ps/claude-status--data nil
   "The last report, as returned by `ps/claude-status--parse'.")
+
+(defvar-local ps/claude-status--mode nil
+  "The permission mode last seen in Claude's footer, as it words it, or nil.")
 
 (defvar-local ps/claude-status--string ""
   "What the mode line shows.")
@@ -121,13 +140,41 @@ A value Claude did not report is nil.  Return nil when JSON is malformed."
            (propertize (format "cache %d min" minutes) 'face 'warning))
           (t (format "cache %d min" minutes)))))
 
-(defun ps/claude-status--render (data now)
-  "Return the mode-line text for DATA at NOW (seconds)."
+(defconst ps/claude-status--mode-re
+  (concat "^[ \t]*[⏸⏵][^[:alnum:]\n]*"
+          (regexp-opt '("manual mode" "plan mode" "accept edits" "auto mode"
+                        "bypass permissions" "don't ask")
+                      t)
+          " on\\_>")
+  "Matches the permission mode in Claude's footer row, capturing it.")
+
+(defconst ps/claude-status--mode-rows 5
+  "How many of the screen's last rows may hold the footer.")
+
+(defun ps/claude-status--parse-mode (screen)
+  "Return the permission mode shown in the last rows of SCREEN, or nil."
+  (let ((rows (last (split-string (string-trim-right screen) "\n")
+                    ps/claude-status--mode-rows))
+        mode)
+    (dolist (row rows mode)
+      (when (string-match ps/claude-status--mode-re row)
+        (setq mode (match-string-no-properties 1 row))))))
+
+(defun ps/claude-status--mode-text (mode)
+  "Return the warning for permission MODE, or nil when it needs none."
+  (and ps/claude-status-warn-mode
+       mode
+       (not (member mode '("manual mode" "plan mode")))
+       (propertize mode 'face 'error)))
+
+(defun ps/claude-status--render (data now &optional mode)
+  "Return the mode-line text for DATA at NOW (seconds) in permission MODE."
   (let ((expires (plist-get data :expires))
         (tokens (plist-get data :tokens)))
     (string-join
      (delq nil
-           (list (and expires (ps/claude-status--cache-text expires now))
+           (list (ps/claude-status--mode-text mode)
+                 (and expires (ps/claude-status--cache-text expires now))
                  (and tokens (concat (ps/claude-status--format-tokens tokens)
                                      " tokens"))))
      " · ")))
@@ -157,6 +204,18 @@ A value Claude did not report is nil.  Return nil when JSON is malformed."
         (setq ps/claude-status--stamp stamp)
         (when data (setq ps/claude-status--data data))))))
 
+(defun ps/claude-status--screen ()
+  "Return the text on the current session buffer's terminal screen, or nil."
+  (when (bound-and-true-p eat-terminal)
+    (buffer-substring-no-properties (eat-term-display-beginning eat-terminal)
+                                    (eat-term-end eat-terminal))))
+
+(defun ps/claude-status--read-mode ()
+  "Take in the current session's permission mode, if its footer is showing."
+  (when-let* ((screen (ps/claude-status--screen))
+              (mode (ps/claude-status--parse-mode screen)))
+    (setq ps/claude-status--mode mode)))
+
 (defun ps/claude-status--maybe-notify (now)
   "Announce, once, that the current session's cache expired before NOW.
 Waits while the minibuffer is in use: the message would cover it."
@@ -172,7 +231,9 @@ Waits while the minibuffer is in use: the message would cover it."
 (defun ps/claude-status--refresh (now)
   "Bring the current session buffer's status up to date at NOW (seconds)."
   (ps/claude-status--read)
-  (let ((text (ps/claude-status--render ps/claude-status--data now)))
+  (ps/claude-status--read-mode)
+  (let ((text (ps/claude-status--render ps/claude-status--data now
+                                        ps/claude-status--mode)))
     (unless (equal-including-properties text ps/claude-status--string)
       (setq ps/claude-status--string text)
       (force-mode-line-update)))

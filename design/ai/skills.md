@@ -99,8 +99,13 @@ doesn't cover stops the run on a prompt. Loops stay out because a rule matching
 `while *` would approve whatever the loop body does; the read-only commands a loop
 is usually made of (`cd`, `test`, `read`, `stat`, …) are granted one by one. The
 list also holds `Agent(web-fetch)`, which fetches pages where the session has no
-WebFetch tool. In one logged session the two prompts that interrupted a discussion
-appeared to be a loop and a path with a backslash-escaped space; a rule for the
+WebFetch tool. Grep and Glob stay on the list but most sessions lack them: the
+native macOS and Linux builds of Claude Code replace both with `grep` and `find`
+inside Bash, whatever the permissions say. `lenses.md` used to ask for them, and a
+report wasted seven calls on it. `--tools default,Grep,Glob` does not bring them
+back: it gives a session holding only those two. `awk` stays out since it can write
+files and run commands. In one logged session the two prompts that interrupted a
+discussion appeared to be a loop and a path with a backslash-escaped space; a rule for the
 command does not help with the second, so `lenses.md` asks for quoted paths.
 
 **A findings ceiling of about fifteen.** Long lists get rubber-stamped, and the

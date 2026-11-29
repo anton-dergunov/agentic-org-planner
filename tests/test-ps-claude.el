@@ -5,6 +5,8 @@
 (add-to-list 'load-path "lisp")
 (require 'ps-claude)
 
+(defvar claude-code-ide-cli-extra-flags)
+
 ;;; Session buffer detection
 
 (ert-deftest ps/claude-test-session-buffer-p-name ()
@@ -692,6 +694,21 @@ with no selection: lines in the person's view mean nothing in the other file."
       (should (equal (alist-get 'filePath (ps/claude--current-selection))
                      "/tmp/inbox/triage.org")))
     (set-buffer-modified-p nil)))
+
+(ert-deftest ps/claude-test-permission-mode-flag ()
+  "The mode is added to the user's own flags, unless they name one."
+  (cl-flet ((flags (mode extra)
+              (let ((ps/claude-permission-mode mode)
+                    (claude-code-ide-cli-extra-flags extra))
+                (ps/claude--permission-mode-advice
+                 (lambda () claude-code-ide-cli-extra-flags)))))
+    (should (equal (flags "manual" "") "--permission-mode manual"))
+    (should (equal (flags "manual" nil) "--permission-mode manual"))
+    (should (equal (flags "manual" "--model opus")
+                   "--model opus --permission-mode manual"))
+    (should (equal (flags nil "--model opus") "--model opus"))
+    (should (equal (flags "manual" "--permission-mode plan")
+                   "--permission-mode plan"))))
 
 (ert-deftest ps/claude-test-report-file-functions-none ()
   "An answer of `:none' reports no file and no selection, even with a region:

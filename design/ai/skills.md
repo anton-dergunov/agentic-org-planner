@@ -95,7 +95,13 @@ triage inbox, the notes vault, other repositories), many web fetch domains, and
 `grep | head` pipelines. Writes, `rm`, `curl`, `awk`, `python3` and `find` are
 left out on purpose (`find` is in Claude Code's built-in read-only set anyway).
 `lenses.md` steers the report towards those tools, since a shell loop the grant
-doesn't cover stops the run on a prompt.
+doesn't cover stops the run on a prompt. Loops stay out because a rule matching
+`while *` would approve whatever the loop body does; the read-only commands a loop
+is usually made of (`cd`, `test`, `read`, `stat`, …) are granted one by one. The
+list also holds `Agent(web-fetch)`, which fetches pages where the session has no
+WebFetch tool. In one logged session the two prompts that interrupted a discussion
+appeared to be a loop and a path with a backslash-escaped space; a rule for the
+command does not help with the second, so `lenses.md` asks for quoted paths.
 
 **A findings ceiling of about fifteen.** Long lists get rubber-stamped, and the
 corrections that matter most — facts the model cannot know, such as that a book

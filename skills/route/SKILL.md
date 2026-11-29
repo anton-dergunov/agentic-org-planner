@@ -1,7 +1,7 @@
 ---
 name: route
 description: Take messy captured material — a slice of Inbox.org or another inbox file, the info-triage inbox, or text pasted into the chat — and work out where it belongs in the Org plans (worth keeping at all, already filed elsewhere, shaped into a proper task, and which file and section it goes to). Reports numbered findings and waits for approval; on approval files the items and removes them from the source. Use for "process my inbox", "file this", "where does this go", "route triage", "route the triage inbox".
-allowed-tools: Read Grep Glob WebSearch WebFetch Bash(grep *) Bash(head *) Bash(tail *) Bash(wc *) Bash(ls *) Bash(cat *) Bash(sed -n *) Bash(sort *) Bash(cut *) Bash(uniq *) Bash(echo *) Bash(paperlib info *) Bash(paperlib -C * info *)
+allowed-tools: Read Grep Glob WebSearch WebFetch Bash(grep *) Bash(head *) Bash(tail *) Bash(wc *) Bash(ls *) Bash(cat *) Bash(sed -n *) Bash(sort *) Bash(cut *) Bash(uniq *) Bash(echo *) Bash(printf *) Bash(cd *) Bash(pwd) Bash(test *) Bash(read *) Bash(stat *) Bash(file *) Bash(du *) Bash(tr *) Bash(nl *) Bash(diff *) Bash(comm *) Bash(basename *) Bash(dirname *) Bash(realpath *) Bash(readlink *) Bash(jq *) Agent(web-fetch) Bash(paperlib info *) Bash(paperlib -C * info *)
 ---
 
 # /route — bring messy input into the notes

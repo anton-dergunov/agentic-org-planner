@@ -158,9 +158,13 @@ worth doing.
 The report runs without permission prompts, so the user can leave it unattended:
 the skill pre-approves reading tools for the turn that invokes it, and nothing else.
 Read with Read, Grep and Glob, and keep any shell command to one simple read
-(`grep`, `head`, `sed -n`, `ls`, `wc`). A `for` loop, a `cd … &&` chain, `curl` or
-a `python3` script is not pre-approved: it stops the report on a prompt nobody is
-watching for.
+(`grep`, `head`, `sed -n`, `ls`, `wc`), with absolute paths instead of `cd`. A `for`
+or `while` loop, `curl` or a `python3` script is not pre-approved: it stops the report
+on a prompt nobody is watching for. Compare two lists yourself from two plain reads
+(an inbox's headings and its `ls`) instead of looping over them. **Quote paths that
+hold spaces** (`"…/60 Travel"`); a backslash-escaped space (`60\ Travel`) prompts even
+in an approved command. The pre-approval ends at the user's next message, even a bare
+"continue", so keep to these rules in every discussion turn.
 
 ## Approval
 

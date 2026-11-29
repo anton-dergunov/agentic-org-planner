@@ -13,7 +13,7 @@ backend; settings blocks `** Claude Code (ps-claude.el)` and
 [agent-context.md](agent-context.md); why this replaced an in-Emacs LLM client
 is in [in-emacs-llm.md](in-emacs-llm.md).
 
-The Commentary of `ps-claude.el` records each fix in detail, numbered 1 to 14.
+The Commentary of `ps-claude.el` records each fix in detail, numbered 1 to 16.
 This note keeps the reasons that span modules and the lessons that are not
 visible in the code.
 
@@ -86,6 +86,17 @@ with unsaved edits still asks, so a real conflict is never silently lost; see
 reports 1, and a full row has about 2 pixels of slack. So a row overruns the
 window and spills a character onto a second screen line. Clipping a few pixels
 of one glyph is the right trade against the layout of the whole pane.
+
+**Claude's wide glyphs are drawn as one-cell glyphs from Menlo.** Clipping still cut
+the last letter off every row with a bullet, and the text beside a blinking bullet
+jumped 6 pixels, because the blink alternates a 14-pixel glyph with an 8-pixel
+space. On macOS Claude always uses ⏺ and no setting changes it, so only the drawing
+changes: a display table in session buffers shows ⏺ as Menlo's ●, which is one cell
+wide and about the size of the old dot, and treats the other common glyphs the same
+way (`ps/claude-cell-glyphs`). Menlo ships with every Mac. The buffer text stays as
+Claude wrote it, and a glyph Claude stops using leaves an entry that does nothing.
+⧉ and ⏸ are not in Menlo and stay wide, as do emoji sequences such as ⚠️; the no-wrap rule
+is the guard for those.
 
 **The window is anchored directly.** eat positions a window with `recenter`
 and an argument counted in *buffer* lines, while `recenter` counts *screen*
@@ -191,7 +202,12 @@ half" rendering bug, so any guard there must be tightly gated. From timers, use
 - **Choosing a font with narrower glyphs.** Eleven fonts were measured; none
   supplies one-cell forms of all these characters, and macOS fallback picks the
   wide font whichever family is asked for. It is not Claude's error either: it
-  pads a row to the width it was told.
+  pads a row to the width it was told. (Drawing them as *other* characters is what
+  worked.)
+- **A fontset entry for the wide glyphs.** It is global, so Org buffers would
+  change too, and it needs a font that has ⏺ in one cell, which no Mac ships.
+- **Rewriting the glyphs in Claude's output.** It would change the text that is
+  copied and searched, and it sits in the hot output path.
 - **Clipping lines only while the divider is dragged.** It was the same idea as
   the no-wrap rule, applied for two seconds at a time.
 - **Recomputing the terminal size from `window-body-width` and

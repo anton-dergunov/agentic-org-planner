@@ -371,6 +371,63 @@ The panel is a side window, so it is never full width, and the stock
                          '(truncation nil nil))))
       (kill-buffer buf))))
 
+;;; Wide glyphs drawn one cell wide
+
+(ert-deftest ps/claude-test-cell-glyphs-draws-listed-characters ()
+  "A listed character is drawn as its stand-in, in the cell-glyph face."
+  (with-temp-buffer
+    (let ((ps/claude-cell-glyphs '((?⏺ . ?●))))
+      (ps/claude--cell-glyphs-setup)
+      (let ((entry (aref buffer-display-table ?⏺)))
+        (should (= (length entry) 1))
+        (should (= (glyph-char (aref entry 0)) ?●))
+        (should (eq (glyph-face (aref entry 0)) 'ps/claude-cell-glyph)))
+      (should-not (aref buffer-display-table ?a)))))
+
+(ert-deftest ps/claude-test-cell-glyphs-face-names-only-a-family ()
+  "Anything else set here would override the text's own colour or weight."
+  (should (equal (face-default-spec 'ps/claude-cell-glyph)
+                 '((t :family "Menlo")))))
+
+(ert-deftest ps/claude-test-cell-glyphs-defaults-are-one-column ()
+  "eat counts each listed character as one cell, so its stand-in must be one."
+  (pcase-dolist (`(,char . ,drawn-as) ps/claude-cell-glyphs)
+    (should (= (char-width char) 1))
+    (should (= (char-width drawn-as) 1))))
+
+(ert-deftest ps/claude-test-cell-glyphs-nil-is-off ()
+  (with-temp-buffer
+    (let ((ps/claude-cell-glyphs nil))
+      (ps/claude--cell-glyphs-setup)
+      (should-not buffer-display-table))))
+
+(ert-deftest ps/claude-test-cell-glyphs-stay-in-the-buffer ()
+  "The standard table is copied, never changed, and the text stays as it is."
+  (let* ((standard-display-table (make-display-table))
+         (ps/claude-cell-glyphs '((?⏺ . ?●))))
+    (aset standard-display-table ?b (vector ?B))
+    (with-temp-buffer
+      (insert "⏺ text")
+      (ps/claude--cell-glyphs-setup)
+      (should (equal (buffer-string) "⏺ text"))
+      (should (equal (aref buffer-display-table ?b) (vector ?B))))
+    (should-not (aref standard-display-table ?⏺))
+    (with-temp-buffer (should-not buffer-display-table))))
+
+(ert-deftest ps/claude-test-cell-glyphs-only-in-session-buffers ()
+  "`eat-mode-hook' runs for every eat buffer; only a session gets the table."
+  (cl-letf (((symbol-function 'ps/claude--install-mode-line) #'ignore)
+            ((symbol-function 'ps/claude-status-attach) #'ignore)
+            ((symbol-function 'ps/claude-session-keys-mode) #'ignore)
+            ((symbol-function 'ps/claude--suppress-terminal-exit-query) #'ignore))
+    (dolist (case '(("*claude-code[demo]*" . t) ("*eat*" . nil)))
+      (let ((buf (generate-new-buffer (car case))))
+        (unwind-protect
+            (with-current-buffer buf
+              (ps/claude--setup-buffer)
+              (should (eq (and buffer-display-table t) (cdr case))))
+          (kill-buffer buf))))))
+
 ;;; Window anchoring on eat's display region
 
 (ert-deftest ps/claude-test-synchronize-scroll-leaves-a-read-only-buffer-alone ()

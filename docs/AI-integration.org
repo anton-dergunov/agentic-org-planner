@@ -210,7 +210,9 @@ set =ps/claude-no-exit-prompt= to =nil= to get the confirmation back.
   =ps/claude-resize-debounce-delay=, =ps/claude-reanchor-delay=,
   =ps/claude-resize-throttle-interval=, =ps/claude-no-exit-prompt=,
   =ps/claude-selection-max-lines=, =ps/claude-selection-max-chars=,
-  =ps/claude-selection-connect-delay=, =ps/claude-permission-mode=. Panel keys: =ps/claude-session-keys-mode-map=.
+  =ps/claude-selection-connect-delay=, =ps/claude-permission-mode=,
+  =ps/claude-cell-glyphs= (which symbols are drawn one character wide, and as
+  what). Panel keys: =ps/claude-session-keys-mode-map=.
 - Model, cache time, context size and mode warning: =lisp/ps-claude-status.el=; settings in
   =config.org= → /Settings → Claude Code status (ps-claude-status.el)/ —
   =ps/claude-status-enable=, =ps/claude-status-warn-minutes=,

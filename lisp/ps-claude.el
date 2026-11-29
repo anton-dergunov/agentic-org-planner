@@ -198,8 +198,9 @@
 ;;     footer), U+29C9 (the selection badge) and U+26A0 all render at 14px
 ;;     and U+2713 at 9px, while `char-width' reports 1 for each.  No
 ;;     installed font supplied a one-cell version of them all, so this cannot
-;;     be fixed by choosing a font, and it is not Claude's error either --
-;;     it pads a row to the width it was told.  Such a row then overruns the
+;;     be fixed by choosing a font (#16 draws the common ones as something
+;;     else; this is the guard for the rest), and it is not Claude's error
+;;     either -- it pads a row to the width it was told.  Such a row then overruns the
 ;;     window by those few pixels and spills one character onto a second
 ;;     screen line, which is both visible as a stray fragment and enough to
 ;;     make the display region need more screen lines than the terminal has
@@ -260,6 +261,22 @@
 ;;     `error': the package's catch-all handler would otherwise take it and
 ;;     reply with no id and the wrong code, which answers nothing.  Still
 ;;     unfixed upstream at 3e742ae (November 2026).
+;;
+;; 16. The first row of a message was clipped at the right edge, and its text
+;;     jumped sideways while the bullet blinked.  On macOS Claude always uses
+;;     U+23FA for the bullet; Monaco lacks it, and the fallback (Iosevka, when
+;;     installed) draws it 14px wide in an 8px cell.  The row was therefore
+;;     6px too long, and the blink alternates the 14px glyph with an 8px
+;;     space.  A buffer-local display table draws the glyphs in
+;;     `ps/claude-cell-glyphs' as ones Menlo has, all one cell wide and all in
+;;     `ps/claude-cell-glyph', a face that names only a family, so that the
+;;     text's own colour, weight and size are kept.  Naming the family is
+;;     load-bearing: Monaco lacks U+25CF too, and its fallback dot is much
+;;     smaller.  Menlo is on every Mac and 0.6em wide, like Monaco and nearly
+;;     every other monospaced font, so its cell rounds to theirs.  Only the
+;;     drawing changes -- eat, the buffer text, copying and searching see what
+;;     Claude wrote -- and a glyph Claude stops using is an entry that does
+;;     nothing.
 
 ;;; Code:
 
@@ -374,6 +391,21 @@ report."
 The CLI only starts listening for editor updates once it has finished
 connecting, so a notification sent immediately would be dropped."
   :type 'number
+  :group 'claude-code-ide)
+
+(defcustom ps/claude-cell-glyphs
+  '((?⏺ . ?●) (?⎿ . ?⎣) (?⏵ . ?▸) (?⚠ . ?⚠) (?✓ . ?✓) (?✔ . ?✔)
+    (?✢ . ?✢) (?✳ . ?✳) (?✶ . ?✶) (?✻ . ?✻) (?✽ . ?✽))
+  "Characters of the panel drawn one cell wide, as (CHAR . DRAWN-AS).
+DRAWN-AS is drawn in `ps/claude-cell-glyph', so it should be a character
+that face's font has; it may be CHAR itself.  nil draws everything as
+Claude wrote it.  Takes effect when a session starts."
+  :type '(alist :key-type character :value-type character)
+  :group 'claude-code-ide)
+
+(defface ps/claude-cell-glyph '((t :family "Menlo"))
+  "Font of the characters in `ps/claude-cell-glyphs'.
+Set only the family here: colour, weight and size come from the text."
   :group 'claude-code-ide)
 
 (defvar ps/claude--resize-timer nil
@@ -728,6 +760,21 @@ scroll-bar track."
   (setq-local truncate-partial-width-windows nil)
   (setq-local fringe-indicator-alist
               (cons '(truncation nil nil) fringe-indicator-alist)))
+
+;;; One-cell bullets, corners and spinner (fix #16)
+
+(defun ps/claude--cell-glyphs-setup ()
+  "Draw `ps/claude-cell-glyphs' one cell wide in the current buffer."
+  (when ps/claude-cell-glyphs
+    ;; A buffer's table replaces the standard one, so start from a copy of it.
+    (let ((table (if-let ((base (or buffer-display-table
+                                    standard-display-table)))
+                     (copy-sequence base)
+                   (make-display-table))))
+      (pcase-dolist (`(,char . ,drawn-as) ps/claude-cell-glyphs)
+        (aset table char
+              (vector (make-glyph-code drawn-as 'ps/claude-cell-glyph))))
+      (setq-local buffer-display-table table))))
 
 (defun ps/claude--working-directory ()
   "Always use `my-org-base-directory' as the Claude Code IDE working directory.
@@ -1161,6 +1208,7 @@ is guarded by `ps/claude--session-buffer-p'."
     (ps/claude--install-mode-line)
     (ps/claude-status-attach)
     (ps/claude--no-soft-wrap)
+    (ps/claude--cell-glyphs-setup)
     (setq-local eat--synchronize-scroll-function
                 #'ps/claude--synchronize-scroll)
     (ps/claude--suppress-terminal-exit-query)
@@ -1202,7 +1250,8 @@ unmodified buffers,
 guards eat's output timer against transient `args-out-of-range' glitches,
 docks the panel `right'/`bottom' to match the frame's current shape,
 installs the per-buffer mode line and its cache and context status, stops session buffers from soft-wrapping
-eat's rows and anchors their windows on eat's display region directly,
+eat's rows, draws their wide glyphs one cell wide
+and anchors their windows on eat's display region directly,
 binds Cmd-V to send pasted text to the
 process instead of the buffer, makes one Escape press send one Escape,
 answers MCP requests the package leaves unanswered,

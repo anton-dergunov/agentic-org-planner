@@ -1059,6 +1059,11 @@ only starts listening once connected).
 
 =ps/claude-permission-mode= is the mode a session starts in: in ="manual"= every
 edit asks first. Set it to nil for Claude Code's own default, which is auto mode.
+
+=ps/claude-cell-glyphs= lists the symbols Claude uses that fallback fonts draw wider
+than one character, and what to draw instead: otherwise their rows are cut off at
+the right edge and the text jumps as a bullet blinks. The replacements are drawn in
+the font of the face =ps/claude-cell-glyph= (Menlo). Nil leaves every symbol as it is.
 #+begin_src emacs-lisp
   (setq ps/claude-window-width 90
         ps/claude-permission-mode "manual"
@@ -1069,7 +1074,10 @@ edit asks first. Set it to nil for Claude Code's own default, which is auto mode
         ps/claude-no-exit-prompt t
         ps/claude-selection-max-lines 500
         ps/claude-selection-max-chars 20000
-        ps/claude-selection-connect-delay 1.5)
+        ps/claude-selection-connect-delay 1.5
+        ps/claude-cell-glyphs
+        '((?⏺ . ?●) (?⎿ . ?⎣) (?⏵ . ?▸) (?⚠ . ?⚠) (?✓ . ?✓) (?✔ . ?✔)
+          (?✢ . ?✢) (?✳ . ?✳) (?✶ . ?✶) (?✻ . ?✻) (?✽ . ?✽)))
 #+end_src
 
 ** Claude Code status (ps-claude-status.el)

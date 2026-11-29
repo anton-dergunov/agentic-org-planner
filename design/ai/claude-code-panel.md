@@ -127,9 +127,10 @@ A minor mode enabled only in session buffers (`ps/claude-session-keys-mode`)
 binds the function key to send one ESC. It is not put in eat's keymaps, which
 every eat shell shares.
 
-**Cache time and context size come from Claude, and Emacs counts down.** Claude
-Code hands its `statusLine` command the cache's expiry time and the token counts
-of the last request; the command saves them to a file per session, which the
+**Model, cache time and context size come from Claude, and Emacs counts down.**
+Claude Code hands its `statusLine` command the model and effort level, the cache's
+expiry time and the token counts of the last request; the command saves them
+to a file per session, which the
 panel's mode line reads. It is the documented interface, and it knows whether
 the cache lasts an hour (plan usage) or five minutes (usage credits). The command
 is passed with `--settings` to the panel's sessions only. The price is one blank

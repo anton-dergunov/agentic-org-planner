@@ -58,10 +58,12 @@ covers the panel only. For sessions you start in a terminal or in VS Code, set
 =permissions.defaultMode= to =default= in your vault's
 =.claude/settings.local.json=.
 
-* Cache time and context size
-The panel's mode line also shows two things about the conversation, such as
-=cache 47 min · 138k tokens=:
+* Model, cache time and context size
+The panel's mode line also shows three things about the conversation, such as
+=Opus 5.5 high · cache 47 min · 138k tokens=:
 
+- *The model and its effort level.* Shown from the start, and updated as soon as you
+  change either one. Set =ps/claude-status-show-model= to nil to leave them out.
 - *How long the cache lasts.* While it does, your next message re-reads the
   conversation cheaply. Each reply starts the time again; how long it is (an
   hour or five minutes) depends on your plan, and the assistant reports it. The
@@ -70,8 +72,8 @@ The panel's mode line also shows two things about the conversation, such as
   conversation at full price, so starting a new one may cost less.
 - *How many tokens are in the context*, as of the last reply.
 
-Both appear after the first reply; after =/compact= the size is blank until the
-next one. The assistant leaves one empty line above its footer for this. A
+The last two appear after the first reply; after =/compact= the size is blank
+until the next one. The assistant leaves one empty line above its footer for this. A
 session that was already running when you changed these settings, or updated
 this configuration, shows them once you restart it.
 
@@ -208,11 +210,12 @@ set =ps/claude-no-exit-prompt= to =nil= to get the confirmation back.
   =ps/claude-resize-debounce-delay=, =ps/claude-reanchor-delay=,
   =ps/claude-resize-throttle-interval=, =ps/claude-no-exit-prompt=,
   =ps/claude-selection-max-lines=, =ps/claude-selection-max-chars=,
-  =ps/claude-selection-connect-delay=. Panel keys: =ps/claude-session-keys-mode-map=.
-- Cache time and context size: =lisp/ps-claude-status.el=; settings in
+  =ps/claude-selection-connect-delay=, =ps/claude-permission-mode=. Panel keys: =ps/claude-session-keys-mode-map=.
+- Model, cache time, context size and mode warning: =lisp/ps-claude-status.el=; settings in
   =config.org= → /Settings → Claude Code status (ps-claude-status.el)/ —
   =ps/claude-status-enable=, =ps/claude-status-warn-minutes=,
-  =ps/claude-status-notify-expiry=, =ps/claude-status-poll-interval=.
+  =ps/claude-status-notify-expiry=, =ps/claude-status-poll-interval=,
+  =ps/claude-status-show-model=, =ps/claude-status-warn-mode=.
 - The context file: =lisp/ps-ai-context.el=; settings in =config.org= →
   /Settings → AI context sync (ps-ai-context.el)/ — =ps/ai-context-enabled=,
   =ps/ai-context-file=, =ps/ai-context-guide-file=,

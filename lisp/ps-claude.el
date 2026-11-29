@@ -1124,7 +1124,7 @@ A mode named in the user's own extra flags wins."
 
 (defun ps/claude--install-mode-line ()
   "Replace the default eat mode line with a label and the session's status.
-The status (permission mode, cache time left, context size) is
+The status (permission mode, model, cache time left, context size) is
 `ps-claude-status.el'."
   (when (ps/claude--session-buffer-p (current-buffer))
     (setq-local mode-line-format

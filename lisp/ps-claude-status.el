@@ -1,14 +1,16 @@
-;;; ps-claude-status.el --- Cache countdown and context size for Claude Code -*- lexical-binding: t; -*-
+;;; ps-claude-status.el --- Model, cache and context of a Claude Code session -*- lexical-binding: t; -*-
 
 ;;; Commentary:
-;; The panel's mode line shows how long Claude's prompt cache stays warm, how
-;; many tokens are in the context, and a warning when Claude may act unasked.  `ps-claude.el' calls in from three
+;; The panel's mode line shows the model and its effort level, how long Claude's
+;; prompt cache stays warm, how many tokens are in the context, and a warning
+;; when Claude may act unasked.  `ps-claude.el' calls in from three
 ;; places: `ps/claude-status-setup' once, `ps/claude-status-attach' for each
 ;; session buffer, `ps/claude-status-string' from the mode line.
 ;;
 ;; Claude reports, Emacs counts down.  Claude Code runs its `statusLine'
-;; command after every reply, after /compact and when the cache expires, with
-;; a JSON description of the session on stdin: `prompt_cache.expires_at' is
+;; command at the start, after every reply, after /compact, when the cache
+;; expires and as soon as the model or the effort changes, with a JSON
+;; description of the session on stdin: `prompt_cache.expires_at' is
 ;; Claude's own answer, so the one-hour and five-minute lifetimes (plan usage
 ;; and usage credits) need no rule here.  The command, in
 ;; `agent/claude-status-settings.json', only saves that JSON to the file named
@@ -50,8 +52,14 @@
 (declare-function eat-term-end "eat")
 
 (defcustom ps/claude-status-enable t
-  "Whether the Claude Code panel shows cache time and context size.
+  "Whether the Claude Code panel shows its session's status.
+That is the model and effort, cache time, context size and the mode warning.
 Takes effect when a session starts."
+  :type 'boolean
+  :group 'ps)
+
+(defcustom ps/claude-status-show-model t
+  "Whether to show the model and its effort level."
   :type 'boolean
   :group 'ps)
 
@@ -108,20 +116,24 @@ That is every permission mode but manual and plan."
 ;;; Pure core
 
 (defun ps/claude-status--parse (json)
-  "Return (:expires SECONDS :tokens N) from JSON, the status line input.
-A value Claude did not report is nil.  Return nil when JSON is malformed."
+  "Return what JSON, the status line input, says about the session.
+A plist (:model NAME :effort LEVEL :expires SECONDS :tokens N).  A value Claude did not report is nil.  Return nil when JSON is malformed."
   (condition-case nil
       (let* ((data (json-parse-string json :object-type 'plist
                                       :null-object nil :false-object nil))
              (expires (plist-get (plist-get data :prompt_cache) :expires_at))
              (usage (plist-get (plist-get data :context_window) :current_usage))
+             (model (plist-get (plist-get data :model) :display_name))
+             (effort (plist-get (plist-get data :effort) :level))
              (tokens (apply #'+ (mapcar (lambda (key)
                                           (let ((n (plist-get usage key)))
                                             (if (numberp n) n 0)))
                                         '(:input_tokens
                                           :cache_creation_input_tokens
                                           :cache_read_input_tokens)))))
-        (list :expires (and (numberp expires) expires)
+        (list :model (and (stringp model) model)
+              :effort (and (stringp effort) effort)
+              :expires (and (numberp expires) expires)
               :tokens (and (> tokens 0) tokens)))
     (error nil)))
 
@@ -167,6 +179,13 @@ A value Claude did not report is nil.  Return nil when JSON is malformed."
        (not (member mode '("manual mode" "plan mode")))
        (propertize mode 'face 'error)))
 
+(defun ps/claude-status--model-text (data)
+  "Return the model and effort part for DATA, or nil.
+A model without effort levels is shown alone."
+  (when-let* ((_ ps/claude-status-show-model)
+              (model (plist-get data :model)))
+    (string-join (delq nil (list model (plist-get data :effort))) " ")))
+
 (defun ps/claude-status--render (data now &optional mode)
   "Return the mode-line text for DATA at NOW (seconds) in permission MODE."
   (let ((expires (plist-get data :expires))
@@ -174,6 +193,7 @@ A value Claude did not report is nil.  Return nil when JSON is malformed."
     (string-join
      (delq nil
            (list (ps/claude-status--mode-text mode)
+                 (ps/claude-status--model-text data)
                  (and expires (ps/claude-status--cache-text expires now))
                  (and tokens (concat (ps/claude-status--format-tokens tokens)
                                      " tokens"))))

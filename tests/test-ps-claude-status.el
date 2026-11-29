@@ -36,20 +36,30 @@
   "Context is everything sent to the model; output is not counted."
   (should (equal (ps/claude-status--parse
                   (format ps/claude-status-test--json 1795986538))
-                 '(:expires 1795986538 :tokens 137997))))
+                 '(:model nil :effort nil :expires 1795986538 :tokens 137997))))
+
+(ert-deftest ps/claude-status-test-parse-model ()
+  "The model and effort are known before the first reply."
+  (should (equal (ps/claude-status--parse
+                  "{\"model\":{\"id\":\"claude-opus-5-5\",\"display_name\":\"Opus 5.5\"},\"effort\":{\"level\":\"high\"}}")
+                 '(:model "Opus 5.5" :effort "high" :expires nil :tokens nil)))
+  (should (equal (ps/claude-status--parse
+                  "{\"model\":{\"display_name\":null},\"effort\":{\"level\":3}}")
+                 '(:model nil :effort nil :expires nil :tokens nil))))
 
 (ert-deftest ps/claude-status-test-parse-not-reported ()
   "Before the first reply, and after /clear, nothing is known."
   (should (equal (ps/claude-status--parse
                   "{\"prompt_cache\":null,\"context_window\":{\"total_input_tokens\":0,\"current_usage\":null}}")
-                 '(:expires nil :tokens nil)))
-  (should (equal (ps/claude-status--parse "{}") '(:expires nil :tokens nil))))
+                 '(:model nil :effort nil :expires nil :tokens nil)))
+  (should (equal (ps/claude-status--parse "{}")
+                 '(:model nil :effort nil :expires nil :tokens nil))))
 
 (ert-deftest ps/claude-status-test-parse-compacted ()
   "After /compact the cache is known and the context is not."
   (should (equal (ps/claude-status--parse
                   "{\"prompt_cache\":{\"expires_at\":5},\"context_window\":{\"current_usage\":null}}")
-                 '(:expires 5 :tokens nil))))
+                 '(:model nil :effort nil :expires 5 :tokens nil))))
 
 (ert-deftest ps/claude-status-test-parse-malformed ()
   "Anything unreadable is nil, never an error."
@@ -86,6 +96,21 @@
   (should (equal (ps/claude-status--render '(:expires nil :tokens 950) 0)
                  "950 tokens"))
   (should (equal (ps/claude-status--render nil 0) "")))
+
+(ert-deftest ps/claude-status-test-render-model ()
+  "Model and effort come after the warning and before the cache."
+  (let ((ps/claude-status-show-model t) (ps/claude-status-warn-mode t)
+        (data '(:model "Opus 5.5" :effort "high" :expires 2800 :tokens 137997)))
+    (should (equal (ps/claude-status--render data 0)
+                   "Opus 5.5 high · cache 47 min · 138k tokens"))
+    (should (equal (ps/claude-status--render data 0 "auto mode")
+                   "auto mode · Opus 5.5 high · cache 47 min · 138k tokens"))
+    (should (equal (ps/claude-status--render '(:model "Haiku 4.5") 0)
+                   "Haiku 4.5"))
+    (should (equal (ps/claude-status--render '(:effort "high") 0) ""))
+    (let ((ps/claude-status-show-model nil))
+      (should (equal (ps/claude-status--render data 0)
+                     "cache 47 min · 138k tokens")))))
 
 ;;; Permission mode
 

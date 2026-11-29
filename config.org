@@ -1073,8 +1073,9 @@ edit asks first. Set it to nil for Claude Code's own default, which is auto mode
 #+end_src
 
 ** Claude Code status (ps-claude-status.el)
-The assistant's mode line shows how many minutes its prompt cache stays warm and
-how many tokens are in its context. =ps/claude-status-warn-minutes= is how many
+The assistant's mode line shows its model and effort level (unless
+=ps/claude-status-show-model= is nil), how many minutes its prompt cache stays warm
+and how many tokens are in its context. =ps/claude-status-warn-minutes= is how many
 minutes before the end the countdown turns into a warning,
 =ps/claude-status-notify-expiry= also announces the expiry in the echo area, and
 =ps/claude-status-poll-interval= is how often (in seconds) Emacs looks at what
@@ -1084,6 +1085,7 @@ the assistant is in a mode that acts without asking (auto, accept edits, …).
 starts.
 #+begin_src emacs-lisp
   (setq ps/claude-status-enable t
+        ps/claude-status-show-model t
         ps/claude-status-warn-minutes 10
         ps/claude-status-notify-expiry t
         ps/claude-status-warn-mode t

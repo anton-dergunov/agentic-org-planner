@@ -10,6 +10,10 @@ Read `../_shared/lenses.md` (beside this skill's folder) first: it defines scope
 charters, the four lenses and the findings contract. This file covers only what is
 specific to `/route`.
 
+**Shell commands in the report, from your very first call:** each is one plain read with absolute
+paths. No `for` or `while` loop, `IFS=`, `$(…)` or script — they stop the report on a
+permission prompt. `lenses.md` has the details, but this holds before you have read it.
+
 **Verification first.** Report the routing table and wait. Never write or delete
 before the user picks findings by number.
 
@@ -78,8 +82,20 @@ one heading per item, no bodies, no frontmatter — and holds strictly less than
 `triage.md`, so reading it costs tokens and can only produce a worse answer. Its
 item numbers are the same numbers, so nothing is lost by the substitution.
 
-Once resolved, read `triage.md` and nothing else. Each `## N — <id>` section is
-one item and is self-contained.
+Once resolved, read `triage.md` and nothing else. Each `### N — <id>` section is
+one item and is self-contained; `## <date>` headings group them by day, oldest first.
+
+**List the items with two plain reads**, where `<dir>` is the folder of `triage.md`:
+
+    grep -nE '^### [0-9]+ — ' <dir>/triage.md
+    ls <dir>
+
+For a "next 10", add `-m 30` to the `grep`. A heading whose `<id>` is missing from the
+`ls` output was already filed; compare the two lists yourself. Filed items don't count
+towards the number asked for, so raise `-m` when too few open ones are left.
+
+Then Read the chosen items with `offset` and `limit`, taken from the line numbers
+`grep` printed. The whole file is usually over Read's size limit.
 
 - **`N` is how the user selects items and `<id>` is how you address them.** "Route
   items 1, 5 and 10" means those numbered sections. `N` is regenerated on every

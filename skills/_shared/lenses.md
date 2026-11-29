@@ -163,9 +163,10 @@ shell command to one simple read (`grep`, `head`, `sed -n`, `ls`, `wc`), with ab
 paths instead of `cd`. **Quote every glob** (`--include='*.md'`): the shell is zsh, where
 an unquoted one that matches nothing fails the command. For columns use `cut` or Read,
 not `awk`, which is not pre-approved; the tools are macOS's, so no `cat -A`. A `for`
-or `while` loop, `curl` or a `python3` script is not pre-approved: it stops the report
-on a prompt nobody is watching for. Compare two lists yourself from two plain reads
-(an inbox's headings and its `ls`) instead of looping over them. **Quote paths that
+or `while` loop, `IFS=`, `$(…)`, `curl` or a `python3` script is not pre-approved: it
+stops the report on a prompt nobody is watching for. Compare two lists yourself from
+two plain reads instead of looping over them; `/route` gives the two for the triage
+inbox. **Quote paths that
 hold spaces** (`"…/60 Travel"`); a backslash-escaped space (`60\ Travel`) prompts even
 in an approved command. The pre-approval ends at the user's next message, even a bare
 "continue", so keep to these rules in every discussion turn.

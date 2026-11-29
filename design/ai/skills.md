@@ -108,6 +108,14 @@ files and run commands. In one logged session the two prompts that interrupted a
 discussion appeared to be a loop and a path with a backslash-escaped space; a rule for the
 command does not help with the second, so `lenses.md` asks for quoted paths.
 
+The shell rule is repeated at the top of each `SKILL.md` because `lenses.md` arrives
+too late: the model batches its first commands with the Read of that file. Two
+`/route triage` runs opened with the same `grep | while IFS= read` loop, checking
+which items were already filed. Such a loop cannot be whitelisted narrowly, since
+Claude Code refuses to analyse a command that assigns `IFS` ("cannot model
+statically"). `/route` therefore spells out the two plain reads that answer the same
+question, and gives the heading level, which it used to state wrongly (`## N`).
+
 **A findings ceiling of about fifteen.** Long lists get rubber-stamped, and the
 corrections that matter most — facts the model cannot know, such as that a book
 was already read — are exactly what rubber-stamping loses. Past the ceiling the

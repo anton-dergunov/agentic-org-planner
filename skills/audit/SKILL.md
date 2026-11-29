@@ -10,6 +10,10 @@ Read `../_shared/lenses.md` (beside this skill's folder) first: it defines scope
 charters, the four lenses and the findings contract. This file covers only what is
 specific to `/audit`.
 
+**Shell commands in the report, from your very first call:** each is one plain read with absolute
+paths. No `for` or `while` loop, `IFS=`, `$(…)` or script — they stop the report on a
+permission prompt. `lenses.md` has the details, but this holds before you have read it.
+
 **Verification only.** Report numbered findings and wait. Never edit before the
 user picks findings by number.
 

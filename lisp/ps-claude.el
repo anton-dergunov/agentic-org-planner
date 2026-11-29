@@ -250,6 +250,7 @@
 
 (require 'seq)
 (require 'ps-vault)
+(require 'ps-claude-status)
 
 (declare-function claude-code-ide--sync-terminal-dimensions "claude-code-ide")
 (declare-function claude-code-ide--get-working-directory "claude-code-ide")
@@ -1098,10 +1099,14 @@ failure in here."
           (set-process-query-on-exit-flag proc nil))))))
 
 (defun ps/claude--install-mode-line ()
-  "Replace the default eat mode line with a plain \"Claude Code\" label."
+  "Replace the default eat mode line with a label and the session's status.
+The status (cache time left, context size) is `ps-claude-status.el'."
   (when (ps/claude--session-buffer-p (current-buffer))
     (setq-local mode-line-format
-                '(" " (:propertize "Claude Code" face mode-line-emphasis)))))
+                '(" " (:propertize "Claude Code" face mode-line-emphasis)
+                  mode-line-format-right-align
+                  (:eval (ps/claude-status-string))
+                  " "))))
 
 (defun ps/claude--setup-buffer ()
   "Apply the per-buffer Claude Code display tweaks.
@@ -1109,6 +1114,7 @@ Runs from `eat-mode-hook', which fires for every eat buffer, so each tweak
 is guarded by `ps/claude--session-buffer-p'."
   (when (ps/claude--session-buffer-p (current-buffer))
     (ps/claude--install-mode-line)
+    (ps/claude-status-attach)
     (ps/claude--no-soft-wrap)
     (setq-local eat--synchronize-scroll-function
                 #'ps/claude--synchronize-scroll)
@@ -1127,7 +1133,7 @@ in the Commentary), silences the post-write \"Reread from disk?\" race for
 unmodified buffers,
 guards eat's output timer against transient `args-out-of-range' glitches,
 docks the panel `right'/`bottom' to match the frame's current shape,
-installs the per-buffer mode line, stops session buffers from soft-wrapping
+installs the per-buffer mode line and its cache and context status, stops session buffers from soft-wrapping
 eat's rows and anchors their windows on eat's display region directly,
 binds Cmd-V to send pasted text to the
 process instead of the buffer, makes one Escape press send one Escape,
@@ -1162,6 +1168,7 @@ when Emacs quits.  Idempotent."
               :around #'ps/claude--adaptive-side-advice)
   (advice-add 'claude-code-ide--terminal-position-keeper
               :override #'ps/claude--synchronize-scroll)
+  (ps/claude-status-setup)
   (advice-add 'save-buffers-kill-emacs
               :before #'ps/claude--clear-exit-queries)
   (add-hook 'eat-mode-hook #'ps/claude--setup-buffer)

@@ -1,0 +1,6 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "[ -n \"$PS_CLAUDE_STATUS_FILE\" ] && cat > \"$PS_CLAUDE_STATUS_FILE.tmp\" && mv -f \"$PS_CLAUDE_STATUS_FILE.tmp\" \"$PS_CLAUDE_STATUS_FILE\"; exit 0"
+  }
+}

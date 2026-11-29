@@ -152,6 +152,7 @@ All self-contained logic lives in =lisp/ps-*.el=.
   (require 'ps-timezone)
   (require 'ps-file-tree)
   (require 'ps-file-tree-icons)
+  (require 'ps-claude-status)
   (require 'ps-claude)
   (require 'ps-ai-context)
   (require 'ps-skills)
@@ -1062,6 +1063,21 @@ only starts listening once connected).
         ps/claude-selection-max-lines 500
         ps/claude-selection-max-chars 20000
         ps/claude-selection-connect-delay 1.5)
+#+end_src
+
+** Claude Code status (ps-claude-status.el)
+The assistant's mode line shows how many minutes its prompt cache stays warm and
+how many tokens are in its context. =ps/claude-status-warn-minutes= is how many
+minutes before the end the countdown turns into a warning,
+=ps/claude-status-notify-expiry= also announces the expiry in the echo area, and
+=ps/claude-status-poll-interval= is how often (in seconds) Emacs looks at what
+the assistant last reported. =ps/claude-status-enable= turns all of it off; it
+takes effect when a session starts.
+#+begin_src emacs-lisp
+  (setq ps/claude-status-enable t
+        ps/claude-status-warn-minutes 10
+        ps/claude-status-notify-expiry t
+        ps/claude-status-poll-interval 2)
 #+end_src
 
 ** AI context sync (ps-ai-context.el)

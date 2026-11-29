@@ -5,8 +5,9 @@ than at a code repository, and made to behave like a stable part of the window
 layout.
 
 **Status:** built
-**Code:** `lisp/ps-claude.el`, over `claude-code-ide.el` with its `eat` terminal
-backend; settings block `** Claude Code (ps-claude.el)`; package setup in
+**Code:** `lisp/ps-claude.el`, `lisp/ps-claude-status.el`, over `claude-code-ide.el` with its `eat` terminal
+backend; settings blocks `** Claude Code (ps-claude.el)` and
+`** Claude Code status (ps-claude-status.el)`; package setup in
 `config.org` → `** Claude Code IDE (claude-code-ide.el)`. User docs:
 `docs/AI-integration.org`. What the assistant is told about the notes is in
 [agent-context.md](agent-context.md); why this replaced an in-Emacs LLM client
@@ -123,6 +124,14 @@ A minor mode enabled only in session buffers (`ps/claude-session-keys-mode`)
 binds the function key to send one ESC. It is not put in eat's keymaps, which
 every eat shell shares.
 
+**Cache time and context size come from Claude, and Emacs counts down.** Claude
+Code hands its `statusLine` command the cache's expiry time and the token counts
+of the last request; the command saves them to a file per session, which the
+panel's mode line reads. It is the documented interface, and it knows whether
+the cache lasts an hour (plan usage) or five minutes (usage credits). The command
+is passed with `--settings` to the panel's sessions only. The price is one blank
+row above Claude's footer, which an empty status line keeps.
+
 **Tall glyphs are handled globally.** Claude's spinner, bullets and emoji used
 to raise the line height and make the text below them jump. That is fixed by
 `face-font-rescale-alist`, not per buffer, since `line-height` can raise a line
@@ -168,6 +177,14 @@ half" rendering bug, so any guard there must be tightly gated. From timers, use
   converge, which is why a stuck pane sometimes needed several manual resizes.
 - **Gating the reflow throttle on `track-mouse`.** Emacs's drag bookkeeping can
   leave it reporting a drag forever.
+
+- **Reading cache and context from Claude's transcript** (found through
+  `~/.claude/sessions/<pid>.json`). It holds the same numbers and needs no blank
+  row, but neither file's format is documented.
+- **A fixed one-hour cache timer from the end of the last turn**, as carrel does.
+  Wrong once the plan's limit is reached and the cache drops to five minutes.
+- **Deleting the report from `kill-buffer-hook`.** Stopping a session makes the
+  package kill the buffer with that hook bound to nil; the poll sweeps instead.
 
 ## Not built yet
 

@@ -415,7 +415,7 @@ The panel is a side window, so it is never full width, and the stock
     (with-temp-buffer (should-not buffer-display-table))))
 
 (ert-deftest ps/claude-test-cell-glyphs-only-in-session-buffers ()
-  "`eat-mode-hook' runs for every eat buffer; only a session gets the table."
+  "`eat-mode-hook' runs for every eat buffer; only a session is changed."
   (cl-letf (((symbol-function 'ps/claude--install-mode-line) #'ignore)
             ((symbol-function 'ps/claude-status-attach) #'ignore)
             ((symbol-function 'ps/claude-session-keys-mode) #'ignore)
@@ -425,7 +425,12 @@ The panel is a side window, so it is never full width, and the stock
         (unwind-protect
             (with-current-buffer buf
               (ps/claude--setup-buffer)
-              (should (eq (and buffer-display-table t) (cdr case))))
+              (should (eq (and buffer-display-table t) (cdr case)))
+              ;; No-break spaces are unmarked in a session (fix #17).
+              (should (eq (local-variable-p 'nobreak-char-display)
+                          (cdr case)))
+              (when (cdr case)
+                (should-not nobreak-char-display)))
           (kill-buffer buf))))))
 
 ;;; Window anchoring on eat's display region

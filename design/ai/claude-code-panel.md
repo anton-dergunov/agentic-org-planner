@@ -13,7 +13,7 @@ backend; settings blocks `** Claude Code (ps-claude.el)` and
 [agent-context.md](agent-context.md); why this replaced an in-Emacs LLM client
 is in [in-emacs-llm.md](in-emacs-llm.md).
 
-The Commentary of `ps-claude.el` records each fix in detail, numbered 1 to 16.
+The Commentary of `ps-claude.el` records each fix in detail, numbered 1 to 17.
 This note keeps the reasons that span modules and the lessons that are not
 visible in the code.
 

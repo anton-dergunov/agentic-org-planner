@@ -277,6 +277,12 @@
 ;;     drawing changes -- eat, the buffer text, copying and searching see what
 ;;     Claude wrote -- and a glyph Claude stops using is an entry that does
 ;;     nothing.
+;;
+;; 17. An underlined gap showed after each result corner.  Claude pads it with
+;;     a no-break space, which Emacs marks with the `nobreak-space' face so
+;;     that one typed by accident is noticed.  Terminal output is not typed,
+;;     so session buffers turn the marking off.  The package does the same for
+;;     its vterm backend only.
 
 ;;; Code:
 
@@ -1209,6 +1215,7 @@ is guarded by `ps/claude--session-buffer-p'."
     (ps/claude-status-attach)
     (ps/claude--no-soft-wrap)
     (ps/claude--cell-glyphs-setup)
+    (setq-local nobreak-char-display nil) ; fix #17
     (setq-local eat--synchronize-scroll-function
                 #'ps/claude--synchronize-scroll)
     (ps/claude--suppress-terminal-exit-query)
@@ -1250,8 +1257,8 @@ unmodified buffers,
 guards eat's output timer against transient `args-out-of-range' glitches,
 docks the panel `right'/`bottom' to match the frame's current shape,
 installs the per-buffer mode line and its cache and context status, stops session buffers from soft-wrapping
-eat's rows, draws their wide glyphs one cell wide
-and anchors their windows on eat's display region directly,
+eat's rows, draws their wide glyphs one cell wide and their no-break
+spaces unmarked, and anchors their windows on eat's display region directly,
 binds Cmd-V to send pasted text to the
 process instead of the buffer, makes one Escape press send one Escape,
 answers MCP requests the package leaves unanswered,

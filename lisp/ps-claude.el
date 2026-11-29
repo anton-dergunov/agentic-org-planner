@@ -1106,7 +1106,10 @@ The status (cache time left, context size) is `ps-claude-status.el'."
                 '(" " (:propertize "Claude Code" face mode-line-emphasis)
                   mode-line-format-right-align
                   (:eval (ps/claude-status-string))
-                  " "))))
+                  ;; Two, to leave the gap one leaves on the left: the
+                  ;; alignment ignores the left fringe, which puts the text
+                  ;; about a column too far right.
+                  "  "))))
 
 (defun ps/claude--setup-buffer ()
   "Apply the per-buffer Claude Code display tweaks.

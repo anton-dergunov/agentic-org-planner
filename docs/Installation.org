@@ -63,6 +63,17 @@ with "Local patch file not found", so it cannot silently do nothing. Change a
 patch file and the build stops on a checksum mismatch until you update its
 =sha256=.
 
+After building, and again after a major macOS upgrade, check that Emacs.app is signed
+under its own name. If it isn't, macOS can refuse it the local network although it is
+allowed in System Settings:
+
+#+begin_src bash
+codesign -dv /opt/homebrew/opt/emacs-plus@30/Emacs.app 2>&1 | grep Identifier
+#+end_src
+
+The identifier should be =org.gnu.Emacs=. If it is something else, see
+[[file:Info-triage.org][Info triage]], Troubleshooting, for the command that fixes it.
+
 To confirm that the Emacs you are running really has both freeze fixes:
 
 #+begin_src bash

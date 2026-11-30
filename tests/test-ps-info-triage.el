@@ -331,7 +331,7 @@ a terminal fails here until Emacs is granted Local Network access."
   (let ((output "==> Reading server item revisions
 ssh: connect to host 192.168.1.234 port 22: No route to host
 Command '['ssh', 'nas', 'test -d /x']' returned non-zero exit status 255.\n"))
-    (should (string-match-p "Local Network"
+    (should (string-match-p "blocking Emacs"
                             (ps/info-triage--failure-hint output 'darwin)))
     (should-not (ps/info-triage--failure-hint output 'gnu/linux))
     (should-not (ps/info-triage--failure-hint "Permission denied" 'darwin))))
@@ -348,6 +348,17 @@ mode-line construct."
         (ps/info-triage-directory "/nowhere/at/all/"))
     (should (string-match-p "100%% full" (ps/info-triage--header-line)))
     (should (string-match-p "Retry" (ps/info-triage--header-line)))))
+
+(ert-deftest ps/info-triage--header-line-keeps-the-buttons-before-the-reason ()
+  "The reason can be wider than the window; the buttons must not be behind it."
+  (let ((ps/info-triage--status '(:state failed :action sync :detail "a reason"))
+        (ps/info-triage-directory "/nowhere/at/all/"))
+    (let ((line (ps/info-triage--header-line)))
+      (should (string-match-p "\\` Sync failed   Retry  Log   a reason\\'"
+                              (substring-no-properties line))))
+    ;; The mode-line marker's tooltip still gives the reason.
+    (should (equal (ps/info-triage--status-label ps/info-triage--status)
+                   "Sync failed · a reason"))))
 
 (ert-deftest ps/info-triage-drop-refuses-while-a-sync-runs ()
   "Renumbering is the same script, so the directory must not go first."

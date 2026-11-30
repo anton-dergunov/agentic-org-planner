@@ -74,7 +74,7 @@ The line at the top of the queue says what it is doing and what you can do next:
 
 : Syncing · Downloading new and edited items · 3/12   Log
 : Synced 14:32 · 3 new   Sync
-: Sync failed · …   Log  Retry
+: Sync failed   Retry  Log   …
 : ⚠ 2 items filed since this list was built   Renumber  Sync
 
 =Sync= and =Retry= start a sync, =Log= shows everything the sync script printed.
@@ -141,8 +141,28 @@ item whose payload is twenty photos is one a file browser handles better: =e=
 *Sync fails with "No route to host"* although the same script works from a
 terminal. On macOS, Emacs needs permission to reach machines on your own
 network: System Settings → Privacy & Security → Local Network, switch Emacs on,
-then restart Emacs. The permission is lost when Emacs is reinstalled or
-rebuilt, so this can come back after an upgrade.
+then restart Emacs.
+
+If Emacs is already switched on there and it still fails, its code signature is
+probably the problem. The permission is kept under the app's name, and an
+Emacs whose signature carries a different one never matches it. A major macOS upgrade
+can bring this out in an Emacs that worked the day before, with nothing rebuilt.
+Check it:
+
+#+begin_src bash
+codesign -dv /opt/homebrew/opt/emacs-plus@30/Emacs.app 2>&1 | grep Identifier
+#+end_src
+
+The identifier should be =org.gnu.Emacs=. If it is =temacs-= and a long code instead,
+quit Emacs, sign the app again, and open it:
+
+#+begin_src bash
+codesign --force --deep --sign - /opt/homebrew/opt/emacs-plus@30/Emacs.app
+open -n /opt/homebrew/opt/emacs-plus@30/Emacs.app
+#+end_src
+
+Quit Emacs first: macOS can kill an app that is signed while it runs. macOS may
+ask again for permissions it had already given Emacs.
 
 * Under the hood / Customize
 

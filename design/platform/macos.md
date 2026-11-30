@@ -132,9 +132,19 @@ the hard way:
   child's connections to the app that spawned it, so `ssh` to a machine on the
   LAN started from Emacs needs Emacs to hold Local Network access (System
   Settings → Privacy & Security). Without it the connection fails with "No route
-  to host" while the same command works in a terminal. The grant is tied to the
-  code signature, so every rebuild of emacs-plus drops it. The Info Triage sync
-  is what meets this; it names the permission when it fails that way.
+  to host" while the same command works in a terminal. The Info Triage sync is what
+  meets this; it points at its troubleshooting page when it fails that way.
+- **The grant must match the app's signature, and a macOS upgrade can break the
+  match.** A linker-signed Emacs.app has the identifier `temacs-<uuid>`, while
+  its Info.plist says `org.gnu.Emacs`. After a major macOS upgrade, with no
+  rebuild, the sync began to fail although the grant for `org.gnu.Emacs` was on:
+  `log show` on `com.apple.networkextension` had macOS finding "temacs-… by PID"
+  and "org.gnu.Emacs by UUID" at each attempt. Whether the upgrade tightened the
+  check or only dropped a grant that had hidden the mismatch is not known. Running
+  `codesign --force --deep --sign -` on the bundle, with Emacs quit, gives it the
+  right identifier (same build UUID) and cured it without a new prompt. emacs-plus
+  re-signs in its post-install step, yet this build had only `Emacs Client.app`
+  signed that way, so check `codesign -dv` after a rebuild or an upgrade.
 - **Homebrew builds emacs-plus with `-Os`.** For `-O2`, add `cflags << "-O2"`
   near the top of the `cflags` list in
   `$(brew --repository)/Library/Taps/d12frosted/homebrew-emacs-plus/Formula/emacs-plus@30.rb`;

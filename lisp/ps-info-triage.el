@@ -58,9 +58,12 @@
 ;; On macOS the script's `ssh' to the server is attributed to Emacs, so it is
 ;; Emacs that needs Local Network access (System Settings, Privacy & Security).
 ;; Without it the connection fails with "No route to host" while the very same
-;; command works from a terminal, and the grant is lost whenever Emacs is
-;; rebuilt, since it is tied to the code signature.
-;; `ps/info-triage--failure-hint' turns that message into the thing to do.
+;; command works from a terminal.  Granting it needs an Emacs restart, and is not
+;; enough when Emacs.app carries the linker's own signature (`temacs-...') rather
+;; than its bundle identifier: macOS then records the grant under one name and
+;; looks up the other.  A major macOS upgrade brought that out with no rebuild;
+;; signing the bundle again cures it (docs/Info-triage.org, design/platform/macos.md).
+;; `ps/info-triage--failure-hint' points at that page, which has room for the steps.
 ;;
 ;; The assistant panel is never told about the queue or any other file under
 ;; `ps/info-triage-unreported-directory', nor about a selection in one:
@@ -317,7 +320,7 @@ SYSTEM defaults to `system-type'.  See this file's Commentary for why a
 network failure on macOS is usually a missing permission."
   (when (and (eq (or system system-type) 'darwin)
              (string-match-p "No route to host" output))
-    "Emacs may lack Local Network access (System Settings → Privacy & Security → Local Network)"))
+    "macOS is blocking Emacs from the local network — see Help → Info Triage → Troubleshooting"))
 
 (defun ps/info-triage--failure-detail (output)
   "Return one line saying why the sync that printed OUTPUT failed."
@@ -356,8 +359,9 @@ and until the queue is looked at, the arrow and `!' after a failure."
                  (when-let* ((total (plist-get status :total)))
                    (format " · %d/%d" (plist-get status :done) total))))
         ('failed
-         (format "%s failed · %s" (if syncing "Sync" "Rebuild")
-                 (plist-get status :detail)))
+         (concat (if syncing "Sync failed" "Rebuild failed")
+                 (when-let* ((detail (plist-get status :detail)))
+                   (concat " · " detail))))
         ('done
          (concat (if syncing "Synced " "Rebuilt ")
                  (ps/info-triage--format-time (plist-get status :finished))
@@ -520,7 +524,11 @@ refreshes it too."
   "Return the queue's header line: the sync status, and what can be done next."
   (let* ((status ps/info-triage--status)
          (state (plist-get status :state))
-         (label (or (ps/info-triage--status-label status)
+         ;; A failure's reason goes last: it is the one label long enough to
+         ;; push the buttons out of a narrow window.
+         (detail (and (eq state 'failed) (plist-get status :detail)))
+         (label (or (ps/info-triage--status-label
+                     (if detail (plist-put (copy-sequence status) :detail nil) status))
                     ;; Nothing has run in this session; the file still says
                     ;; when the list was last written.
                     (if-let* ((attributes (file-attributes (ps/info-triage-queue-file))))
@@ -547,7 +555,10 @@ refreshes it too."
             "   "
             (pcase state
               ('running log)
-              ('failed (concat log "  " (funcall sync "Retry")))
+              ('failed (concat (funcall sync "Retry") "  " log
+                               (when detail
+                                 (concat "   "
+                                         (replace-regexp-in-string "%" "%%" detail t t)))))
               (_ (concat
                   (when (and filed (> filed 0))
                     (concat (ps/info-triage--button

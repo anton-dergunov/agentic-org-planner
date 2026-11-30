@@ -20,6 +20,8 @@
 !skills/
 !skills/**/
 !skills/**/*.md
+# The hook that answers their read-only permission prompts.
+!skills/_shared/*.py
 
 # The general rules for the assistant, rendered into each vault's generated context.
 !agent/

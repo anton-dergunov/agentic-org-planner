@@ -2,6 +2,12 @@
 name: route
 description: Take messy captured material — a slice of Inbox.org or another inbox file, the info-triage inbox, or text pasted into the chat — and work out where it belongs in the Org plans (worth keeping at all, already filed elsewhere, shaped into a proper task, and which file and section it goes to). Reports numbered findings and waits for approval; on approval files the items and removes them from the source. Use for "process my inbox", "file this", "where does this go", "route triage", "route the triage inbox".
 allowed-tools: Read Grep Glob WebSearch WebFetch Bash(grep *) Bash(head *) Bash(tail *) Bash(wc *) Bash(ls *) Bash(cat *) Bash(sed -n *) Bash(sort *) Bash(cut *) Bash(uniq *) Bash(echo *) Bash(printf *) Bash(cd *) Bash(pwd) Bash(test *) Bash(read *) Bash(stat *) Bash(file *) Bash(du *) Bash(tr *) Bash(nl *) Bash(diff *) Bash(comm *) Bash(basename *) Bash(dirname *) Bash(realpath *) Bash(readlink *) Bash(jq *) Bash([ *) Bash(true) Bash(column *) Bash(paste *) Bash(fold *) Bash(rev *) Bash(seq *) Bash(date *) Bash(which *) Bash(type *) Bash(cmp *) Bash(shasum *) Bash(md5 *) Bash(strings *) Bash(mdls *) Agent(web-fetch) Bash(paperlib info *) Bash(paperlib -C * info *)
+hooks:
+  PermissionRequest:
+    - hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR}/.claude/skills/_shared/allow_reads.py"'
+          timeout: 10
 ---
 
 # /route — bring messy input into the notes
@@ -42,6 +48,13 @@ any effort is spent shaping it.
    - **destination** — pick the file, then the section. Read the candidate file's
      charter before committing; the exclusion clause usually decides it. If no
      file fits, `ASK` rather than forcing it into the nearest one.
+   **Read narrowly.** Everything read is paid for on every later call, so read the part
+   that decides the item, not the file. In a plan: the charter and the section around the
+   `grep` match, never the whole file. An outline (`grep -nE '^\*+ '`) goes through
+   `cut -c1-160`, since headings here run long. A broad `grep` gets a tighter pattern or
+   `head` before its output gets read. A `content.md` or paper over about 1,500 words: `grep`
+   it for what the lens asks, and read the passage found. Read a whole file only when the
+   verdict turns on all of it.
 4. Report one folded line per item — the four decisions collapse into a single
    action plus a destination. Number the items.
 5. On approval: file each item into its destination **and delete it from the
@@ -90,7 +103,10 @@ one item and is self-contained; `## <date>` headings group them by day, oldest f
     grep -nE '^### [0-9]+ — ' <dir>/triage.md
     ls <dir>
 
-For a "next 10", add `-m 30` to the `grep`. A heading whose `<id>` is missing from the
+**The default batch is 15.** `/route triage` with no number and no item named takes
+the next 15 open items; a number or list in the invocation wins.
+
+For a "next 15", add `-m 45` to the `grep`. A heading whose `<id>` is missing from the
 `ls` output was already filed; compare the two lists yourself. Filed items don't count
 towards the number asked for, so raise `-m` when too few open ones are left.
 

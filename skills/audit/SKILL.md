@@ -2,6 +2,12 @@
 name: audit
 description: Review Org plan items already in these notes and report what should change — outdated or weak material, badly shaped tasks, wrong grouping. Verification only; reports numbered findings and waits for approval. Use for "review this plan / file / section", "is this task any good", "what here is outdated", "does this structure still fit". Scope can be a file, a section, a selection, or several files.
 allowed-tools: Read Grep Glob WebSearch WebFetch Bash(grep *) Bash(head *) Bash(tail *) Bash(wc *) Bash(ls *) Bash(cat *) Bash(sed -n *) Bash(sort *) Bash(cut *) Bash(uniq *) Bash(echo *) Bash(printf *) Bash(cd *) Bash(pwd) Bash(test *) Bash(read *) Bash(stat *) Bash(file *) Bash(du *) Bash(tr *) Bash(nl *) Bash(diff *) Bash(comm *) Bash(basename *) Bash(dirname *) Bash(realpath *) Bash(readlink *) Bash(jq *) Bash([ *) Bash(true) Bash(column *) Bash(paste *) Bash(fold *) Bash(rev *) Bash(seq *) Bash(date *) Bash(which *) Bash(type *) Bash(cmp *) Bash(shasum *) Bash(md5 *) Bash(strings *) Bash(mdls *) Agent(web-fetch) Bash(paperlib info *) Bash(paperlib -C * info *)
+hooks:
+  PermissionRequest:
+    - hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_PROJECT_DIR}/.claude/skills/_shared/allow_reads.py"'
+          timeout: 10
 ---
 
 # /audit — review what is already in the notes

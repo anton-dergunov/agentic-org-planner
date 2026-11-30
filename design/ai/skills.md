@@ -108,6 +108,21 @@ files and run commands. In one logged session the two prompts that interrupted a
 discussion appeared to be a loop and a path with a backslash-escaped space; a rule for the
 command does not help with the second, so `lenses.md` asks for quoted paths.
 
+**A hook answers what rules cannot.** Both skills declare a `PermissionRequest` hook,
+`skills/_shared/allow_reads.py`, which approves a Bash command only when it can prove
+that every part of it reads. Rules can't reach a path with an escaped space or a loop,
+and the grant ends at the next message; a skill's hook lasts for the rest of the
+session. `PermissionRequest` rather than `PreToolUse`, because it runs only when a
+prompt is about to appear: each logged line is a prompt saved or shown, which is
+how we will know whether it earns its place (`allow_reads.py --report`). Replaying
+1,990 past commands approved 1,318 of them; `curl`, `rm` and redirects stay with the
+user. It is written to refuse what it doesn't understand. Four choices carry that: its own
+parser, since the shell's quoting is where a command hides; zsh's own traps refused
+(glob qualifiers, `path=`, numbers as arithmetic); options that write or run
+something checked per command; and commands naming a place secrets are kept never
+approved, since the report reads untrusted captures. Edits, writes and `rm` always
+ask. The rules above stay: the plain forms are still the ones to write.
+
 The shell rule is repeated at the top of each `SKILL.md` because `lenses.md` arrives
 too late: the model batches its first commands with the Read of that file. Two
 `/route triage` runs opened with the same `grep | while IFS= read` loop, checking
@@ -118,9 +133,17 @@ question, and gives the heading level, which it used to state wrongly (`## N`).
 
 **A findings ceiling of about fifteen.** Long lists get rubber-stamped, and the
 corrections that matter most — facts the model cannot know, such as that a book
-was already read — are exactly what rubber-stamping loses. Past the ceiling the
-skill reports counts per lens and proposes one lens at a time. This is the
-normal case on a file never reviewed before.
+was already read — are exactly what rubber-stamping loses. Past the ceiling
+`/audit` reports counts per lens and proposes one lens at a time. This is the
+normal case on a file never reviewed before. The ceiling is for `/audit` only: `/route`
+gives one line per item, and the user chose how many.
+
+**`/route` works in batches of 15.** Six sessions of 1 to 13 items cost about $0.77
+plus $0.20 per item at API prices (linear fit, R² 0.98), so a small batch pays mostly for
+the session: $1.03 an item at 1, $0.27 at 13, and only a cent or two less beyond. What
+limits a batch is the one-hour prompt cache: replying later rewrites the whole
+context, about 330k tokens at 15 items. Reading is the other half of the cost: plan files were
+26–57% of what the sessions read, hence "Read narrowly" in `/route`.
 
 **Duplicates in `/route` default to judgement.** An incoming item that adds
 something is `MERGE`d into the existing task; one that adds nothing is a `DUP`.

@@ -148,7 +148,8 @@ Actions: `KEEP` `DROP` `REPLACE` `UPDATE` `TASKIFY` `MOVE` `MERGE` `SPLIT` `DUP`
   or when the point is a completeness check.
 - Sort by position in the source.
 
-**Findings ceiling.** If a scope produces more than ~15 findings, stop. Report the
+**Findings ceiling, `/audit` only.** `/route` reports every item it was asked for, however
+many. For `/audit`: if a scope produces more than ~15 findings, stop. Report the
 count per lens and propose running one lens at a time. Long lists get
 rubber-stamped, and rubber-stamping loses exactly the corrections that make this
 worth doing.
@@ -168,7 +169,10 @@ stops the report on a prompt nobody is watching for. Compare two lists yourself 
 two plain reads instead of looping over them; `/route` gives the two for the triage
 inbox. **Quote paths that
 hold spaces** (`"…/60 Travel"`); a backslash-escaped space (`60\ Travel`) prompts even
-in an approved command. The pre-approval ends at the user's next message, even a bare
+in an approved command. Group `find` tests as `\( … \)`: bare parentheses fail in zsh.
+A hook answers most prompts these rules would otherwise cause, as long as the command
+only reads. It is a safety net: the plain forms above are still the ones to write.
+The pre-approval ends at the user's next message, even a bare
 "continue", so keep to these rules in every discussion turn.
 
 ## Approval

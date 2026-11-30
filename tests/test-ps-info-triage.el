@@ -465,4 +465,31 @@ It holds a directory for every item in the sample queue."
     (let ((ps/info-triage-directory "/nowhere/at/all/"))
       (should-not (ps/info-triage--gone-items (ps/info-triage--listed-items))))))
 
+
+(ert-deftest ps/info-triage-test-revert-drops-the-selection ()
+  "A selection over lines that were just renumbered selects nothing meant."
+  (let* ((file (make-temp-file "ps-info-triage" nil ".org"))
+         (org-mode-hook nil)
+         (make-backup-files nil)
+         (transient-mark-mode t)
+         buffer)
+    (unwind-protect
+        (progn
+          (write-region ps/info-triage-test--queue nil file nil 'silent)
+          (setq buffer (find-file-noselect file))
+          (cl-letf (((symbol-function 'ps/info-triage-queue-file)
+                     (lambda () file)))
+            (with-current-buffer buffer
+              (set-mark 10)
+              (goto-char 60)
+              (activate-mark)
+              (should (region-active-p)))
+            (ps/info-triage--revert-queue)
+            (with-current-buffer buffer
+              (should-not mark-active))))
+      (when (buffer-live-p buffer)
+        (with-current-buffer buffer (set-buffer-modified-p nil))
+        (kill-buffer buffer))
+      (delete-file file))))
+
 ;;; test-ps-info-triage.el ends here

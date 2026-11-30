@@ -42,6 +42,17 @@
 ;;    them plainly, with `:inverse-video' off.  The label then has a real
 ;;    foreground of its own, which no selection can take away.
 ;;
+;; The dimmed overlay has to survive its buffer being reloaded, and two things
+;; about that are load-bearing.  A revert re-runs the major mode, which kills
+;; every buffer-local variable but leaves the overlays alone: the overlay
+;; outlived the variable naming it, and nothing could ever remove it again.
+;; Hence `change-major-mode-hook', which runs before the variables go, and
+;; hence `ps/selection--hide' removing by *property* rather than by that
+;; variable.  And an overlay whose end advances swallows whatever a revert
+;; inserts there, so a selection of twenty characters came back covering the
+;; whole buffer -- which auto-revert can do too, though it keeps the mode.  So
+;; it does not advance, and a reload takes it down first and redraws it after.
+;;
 ;; Not fixable here: point must stay visible in the selected window -- an
 ;; Emacs display invariant, which `ultra-scroll' implements faithfully -- so
 ;; scrolling far past an active region drags its end along.  That is why
@@ -280,9 +291,12 @@ Run again after changing `ps/selection-pale' or its companions."
   "Overlay showing this buffer's selection while its window is unselected.")
 
 (defun ps/selection--hide ()
-  "Remove the dimmed selection overlay from the current buffer."
-  (when (overlayp ps/selection--overlay)
-    (delete-overlay ps/selection--overlay))
+  "Remove every dimmed selection overlay from the current buffer.
+Found by property, not through `ps/selection--overlay': one whose variable
+was lost (a re-run major mode, a cloned buffer) must go as well."
+  (save-restriction
+    (widen)
+    (remove-overlays (point-min) (point-max) 'ps/selection t))
   (setq ps/selection--overlay nil))
 
 (defun ps/selection--show ()
@@ -292,7 +306,7 @@ Run again after changing `ps/selection-pale' or its companions."
             (end (region-end)))
         (if (overlayp ps/selection--overlay)
             (move-overlay ps/selection--overlay start end (current-buffer))
-          (setq ps/selection--overlay (make-overlay start end nil nil t))
+          (setq ps/selection--overlay (make-overlay start end nil t nil))
           (overlay-put ps/selection--overlay 'face 'ps/selection-inactive)
           (overlay-put ps/selection--overlay 'ps/selection t)))
     (ps/selection--hide)))
@@ -318,6 +332,17 @@ assumed a window would never fire at all.  Pure."
   (dolist (window (ps/selection--windows frame-or-window))
     (ps/selection--refresh-window window)))
 
+(defun ps/selection--refresh-buffer ()
+  "Refresh the dimmed selection in every window showing the current buffer."
+  (dolist (window (get-buffer-window-list nil 'no-mini t))
+    (ps/selection--refresh-window window)))
+
+(defun ps/selection--setup-reload ()
+  "Take the dimmed selection down before a reload and redraw it after."
+  (add-hook 'change-major-mode-hook #'ps/selection--hide)
+  (add-hook 'before-revert-hook #'ps/selection--hide)
+  (add-hook 'after-revert-hook #'ps/selection--refresh-buffer))
+
 (defun ps/selection-setup ()
   "Recolour the selection and keep it visible when its window loses focus.
 Idempotent; call after the colour theme has been loaded."
@@ -327,6 +352,7 @@ Idempotent; call after the colour theme has been loaded."
   (ps/selection-apply)
   (add-hook 'window-selection-change-functions #'ps/selection--refresh)
   (add-hook 'deactivate-mark-hook #'ps/selection--hide)
+  (ps/selection--setup-reload)
   ;; Late in `org-mode-hook', so `org-modern' -- and this config's own tuning
   ;; of the faces it draws pills with -- has loaded by the time we rewrite them.
   (add-hook 'org-mode-hook #'ps/selection--flatten-faces-once 90)

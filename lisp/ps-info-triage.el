@@ -617,6 +617,8 @@ was processed."
     (with-current-buffer buffer
       (let ((number (ps/info-triage--item-number))
             (inhibit-read-only t))
+        ;; A selection would outlive the revert, over lines since renumbered.
+        (deactivate-mark)
         (revert-buffer :ignore-auto :noconfirm)
         ;; Numbers shift when an item is dropped, so this lands on whatever now
         ;; holds that position -- which is the next item, and is what you want.

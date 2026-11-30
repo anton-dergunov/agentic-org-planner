@@ -334,5 +334,101 @@ its windows -- a handler that only understood windows would never fire."
                   (ps/selection--windows (selected-frame))))
   (should-not (ps/selection--windows nil)))
 
+;;; Surviving a reload
+
+(defmacro ps/selection-test--with-reload (preserve-modes &rest body)
+  "Dim a short selection in a file, rewrite the file, revert, run BODY.
+PRESERVE-MODES is passed to `revert-buffer': nil re-runs the major mode, as
+an explicit revert does, and t keeps it, as auto-revert does."
+  (declare (indent 1))
+  `(let ((file (make-temp-file "ps-selection" nil ".txt"))
+         (change-major-mode-hook change-major-mode-hook)
+         (before-revert-hook before-revert-hook)
+         (after-revert-hook after-revert-hook)
+         (make-backup-files nil)
+         (transient-mark-mode t)
+         buffer)
+     (unwind-protect
+         (progn
+           (ps/selection--setup-reload)
+           (write-region (mapconcat (lambda (n) (format "item %d" n))
+                                    (number-sequence 1 60) "\n")
+                         nil file nil 'silent)
+           (setq buffer (find-file-noselect file))
+           (with-current-buffer buffer
+             (set-mark 40)
+             (goto-char 60)
+             (activate-mark)
+             (ps/selection--show)
+             (should (ps/selection-test--overlays))
+             (write-region (mapconcat (lambda (n) (format "entry %d" n))
+                                      (number-sequence 7 60) "\n")
+                           nil file nil 'silent)
+             (revert-buffer t t ,preserve-modes)
+             ,@body))
+       (when (buffer-live-p buffer)
+         (with-current-buffer buffer (set-buffer-modified-p nil))
+         (kill-buffer buffer))
+       (delete-file file))))
+
+(defun ps/selection-test--overlays ()
+  "Return every dimmed selection overlay in the current buffer."
+  (seq-filter (lambda (overlay) (overlay-get overlay 'ps/selection))
+              (overlays-in (point-min) (point-max))))
+
+(ert-deftest ps/selection-test-reload-that-reruns-the-mode-leaves-nothing ()
+  "The mode wipes the variable naming the overlay, so it must go first."
+  (ps/selection-test--with-reload nil
+    (should-not (ps/selection-test--overlays))))
+
+(ert-deftest ps/selection-test-reload-that-keeps-the-mode-does-not-grow ()
+  "After an auto-revert the overlay is gone, or exactly covers the region."
+  (ps/selection-test--with-reload t
+    (dolist (overlay (ps/selection-test--overlays))
+      (should (region-active-p))
+      (should (= (overlay-start overlay) (region-beginning)))
+      (should (= (overlay-end overlay) (region-end))))))
+
+(ert-deftest ps/selection-test-reload-redraws-a-selection-left-on-screen ()
+  "A selection that outlives an auto-revert is still shown in its window."
+  (let ((other (split-window)))
+    (unwind-protect
+        (ps/selection-test--with-reload t
+          ;; In a window that is not selected, so it is the overlay's to draw.
+          (set-window-buffer other (current-buffer))
+          (append-to-file "\nmore\n" nil buffer-file-name)
+          (revert-buffer t t t)
+          (should (region-active-p))
+          (let ((overlays (ps/selection-test--overlays)))
+            (should (= 1 (length overlays)))
+            (should (= (overlay-start (car overlays)) (region-beginning)))
+            (should (= (overlay-end (car overlays)) (region-end)))))
+      (delete-window other))))
+
+(ert-deftest ps/selection-test-hide-removes-an-orphan ()
+  "An overlay no variable names any more goes too, even outside a narrowing."
+  (with-temp-buffer
+    (insert "one\ntwo\nthree\n")
+    (overlay-put (make-overlay 1 8) 'ps/selection t)
+    (narrow-to-region 9 (point-max))
+    (ps/selection--hide)
+    (widen)
+    (should-not (ps/selection-test--overlays))))
+
+(ert-deftest ps/selection-test-overlay-does-not-absorb-inserted-text ()
+  "Text added at either end of the dimmed selection is not part of it."
+  (with-temp-buffer
+    (insert "one two three")
+    (set-mark 5)
+    (goto-char 8)
+    (activate-mark)
+    (ps/selection--show)
+    (let ((overlay ps/selection--overlay))
+      (goto-char 8) (insert "XX")
+      (goto-char 5) (insert "YY")
+      (should (equal (buffer-substring (overlay-start overlay)
+                                       (overlay-end overlay))
+                     "two")))))
+
 (provide 'test-ps-selection)
 ;;; test-ps-selection.el ends here

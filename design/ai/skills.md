@@ -75,7 +75,10 @@ line, and asks when it is genuinely ambiguous. All the notes at once is accepted
 but answered with a per-file plan.
 
 **Verification first, approval by number.** Both skills report numbered findings
-(actions `KEEP DROP REPLACE UPDATE TASKIFY MOVE MERGE SPLIT DUP ASK`) and wait.
+(actions `KEEP DROP REPLACE UPDATE TASKIFY ADD MOVE MERGE SPLIT DUP ASK`) and wait.
+`ADD` (a new entry in an existing note, no task) was added after runs labelled
+that one decision `ADD`, `MERGE` or `MOVE`; `MERGE` then read as "already
+there" and `MOVE` said nothing, since `/route` moves every item.
 The user answers in chat ("apply 3, 7, 9–12; discuss 4"), so the conversation is
 the apply mechanism. `ASK` is a first-class outcome. This is behavioural, not a
 tool restriction: the skills must be able to apply the picked findings in the

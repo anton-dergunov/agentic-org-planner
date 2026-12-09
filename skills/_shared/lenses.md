@@ -145,8 +145,8 @@ finding**, blank line between blocks:
 For example:
 
 ```markdown
-**5 · MERGE · República de los Niños** `2026-12-01_358`
-→ `Argentina.md` › Tigre & Greater BA, as a new entry. Not in the note yet: a free 53 ha miniature city
+**5 · ADD · República de los Niños** `2026-12-01_358`
+→ `Argentina.md` › Tigre & Greater BA. Not in the note yet: a free 53 ha miniature city
 in Gonnet (La Plata) with castles, a lake and copies of the republic's institutions.
 Línea Roca to Gonnet, then walk; Tue–Sun 7–22. Pairs with Museo de La Plata (line 32).
 
@@ -172,11 +172,13 @@ block whose header lists every number (`**5, 11 · TASKIFY · …**`).
 (`/audit`); the numbers waiting on an answer (`ASK` items, defaults the user may want to
 change), by number only, without restating them; one line on how to reply; sources.
 
-Actions: `KEEP` `DROP` `REPLACE` `UPDATE` `TASKIFY` `MOVE` `MERGE` `SPLIT` `DUP` `ASK`
+Actions: `KEEP` `DROP` `REPLACE` `UPDATE` `TASKIFY` `ADD` `MOVE` `MERGE` `SPLIT` `DUP` `ASK`
 
 - `UPDATE` fixes in place (dead link, moved URL, stale detail); `REPLACE` swaps the
   item for a better one.
 - `MERGE` folds into an existing item; `DUP` means it already exists and this copy goes.
+  `ADD` is new to the notes and becomes an entry in an existing note or section, with no
+  task (`TASKIFY` when it becomes one). `MOVE` relocates something already in the notes.
 - `ASK` is a first-class outcome. A surfaced uncertainty beats a confident wrong guess.
 - A finding may carry a **secondary cross-file note**: the item lands in one file, but an
   adjacent angle already lives in another and should point at the same vault note. Say so

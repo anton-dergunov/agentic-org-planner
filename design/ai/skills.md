@@ -75,11 +75,24 @@ line, and asks when it is genuinely ambiguous. All the notes at once is accepted
 but answered with a per-file plan.
 
 **Verification first, approval by number.** Both skills report numbered findings
-(`N. path:line ACTION name`, actions `KEEP DROP REPLACE UPDATE TASKIFY MOVE MERGE
-SPLIT DUP ASK`) and wait. The user answers in chat ("apply 3, 7, 9–12; discuss
-4"), so the conversation is the apply mechanism. `ASK` is a first-class outcome.
-This is behavioural, not a tool restriction: the skills must be able to apply
-the picked findings in the same conversation.
+(actions `KEEP DROP REPLACE UPDATE TASKIFY MOVE MERGE SPLIT DUP ASK`) and wait.
+The user answers in chat ("apply 3, 7, 9–12; discuss 4"), so the conversation is
+the apply mechanism. `ASK` is a first-class outcome. This is behavioural, not a
+tool restriction: the skills must be able to apply the picked findings in the
+same conversation.
+
+**One fixed layout for findings: a block per item.** A bold header
+(`**N · ACTION · name**`), then the destination and the reasoning in a paragraph
+right under it. The contract in `lenses.md` used to be a loose code-block sketch,
+and `/route` asked for "one folded line per item", so every run improvised: 15
+`/route` reports between 20 November and 8 December 2026 used five layouts. The
+worst was a summary table followed by a separate list of details, which made the
+user read each item twice and scroll between the two halves to decide it. A code
+fence around the list was the other recurring choice, and it stops bold, `code`
+and links from rendering. A fixed layout also means the user's attention goes to
+the findings, not to learning a new format each time. Triage items keep their
+`triage.md` numbers: the user picks items by those numbers, and a batch that
+was renumbered from 1 gave every item two numbers and caused mix-ups in replies.
 
 **The report is pre-approved; applying never is.** Each skill's `allowed-tools`
 frontmatter names the reading tools: Read, Grep, Glob, web search and fetch,
@@ -136,7 +149,7 @@ corrections that matter most — facts the model cannot know, such as that a boo
 was already read — are exactly what rubber-stamping loses. Past the ceiling
 `/audit` reports counts per lens and proposes one lens at a time. This is the
 normal case on a file never reviewed before. The ceiling is for `/audit` only: `/route`
-gives one line per item, and the user chose how many.
+gives one block per item, and the user chose how many.
 
 **`/route` works in batches of 15.** Six sessions of 1 to 13 items cost about $0.77
 plus $0.20 per item at API prices (linear fit, R² 0.98), so a small batch pays mostly for

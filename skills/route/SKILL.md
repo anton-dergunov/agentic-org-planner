@@ -55,13 +55,14 @@ any effort is spent shaping it.
    `head` before its output gets read. A `content.md` or paper over about 1,500 words: `grep`
    it for what the lens asks, and read the passage found. Read a whole file only when the
    verdict turns on all of it.
-4. Report one folded line per item — the four decisions collapse into a single
-   action plus a destination. Number the items.
+4. Report one block per item, as the findings contract lays it out — the four
+   decisions collapse into a single action plus a destination, with the reasoning
+   right under it.
 5. On approval: file each item into its destination **and delete it from the
    source**. Report anything skipped, and what is left in the source.
 
 Because incoming items are independent of each other, folding all lenses into one
-line per item is right here — unlike `/audit`, where lenses interact.
+block per item is right here — unlike `/audit`, where lenses interact.
 
 ## Duplicates
 
@@ -114,9 +115,11 @@ Then Read the chosen items with `offset` and `limit`, taken from the line number
 `grep` printed. The whole file is usually over Read's size limit.
 
 - **`N` is how the user selects items and `<id>` is how you address them.** "Route
-  items 1, 5 and 10" means those numbered sections. `N` is regenerated on every
-  sync, so quote both in a finding — `5 — 2026-08-14_150` — and use `<id>` for
-  any path or deletion.
+  items 1, 5 and 10" means those numbered sections. **The finding's number is `N`**:
+  a batch of items 3–17 is reported as 3–17, never renumbered from 1, so the user
+  can compare against `triage.org` and reply with the numbers they see there. `N`
+  is regenerated on every sync, so put `<id>` in the finding's header too, and use
+  `<id>` for any path or deletion.
 - **Frontmatter is authoritative and already verified.** The URL was resolved and
   the content fetched on the server at capture time. Do not re-fetch to check
   whether a link is alive, and do not search for a title, author or date that is

@@ -128,10 +128,49 @@ pipeline calls for it or the user asks.
 
 ## Findings contract
 
+The user reads the report item by item and decides each one before moving on, so
+everything about one item sits together, in the same layout every time. **One block per
+finding**, blank line between blocks:
+
+- **Header**: `**N · ACTION · short item name**`; for a triage-inbox item, its `` `<id>` ``
+  after the header.
+- **Paragraph**, starting on the next line with the place: for `/route`, `→ destination`
+  (file with `:line` or section); for `/audit`, the item's `` `path:line` ``, plus
+  `→ target` for a `MOVE` or `MERGE`. The verdict and the reasoning follow in the same
+  paragraph: why, the evidence (`file:line` for matches), what goes where.
+- **Bullets** only where the content is a list: the parts of a `SPLIT` (`5a`, `5b`), the
+  entries to add, a set of matches. The exact Org text to add, when it matters, goes in an
+  `org` code fence inside its own block.
+
+For example:
+
+```markdown
+**5 · MERGE · República de los Niños** `2026-12-01_358`
+→ `Argentina.md` › Tigre & Greater BA, as a new entry. Not in the note yet: a free 53 ha miniature city
+in Gonnet (La Plata) with castles, a lake and copies of the republic's institutions.
+Línea Roca to Gonnet, then walk; Tue–Sun 7–22. Pairs with Museo de La Plata (line 32).
+
+**7 · MERGE · Jeveration paper** `2026-12-01_360`
+→ `ML/Generative_AI.org:1061` (one-step generation task), as its second example. It gets
+one-step generation without distilling from a diffusion model:
+- it reuses a frozen vision-language model's parallel prediction
+- 78 ms per 512² image; code released, no weights stated
 ```
-N. path:line   ACTION   short item name
-   detail — why, and what the replacement or destination is
-```
+
+Never:
+- a summary table or list with the details in a second pass below it: the user then
+  reads every item twice and scrolls between the two;
+- a code fence around the whole list: bold, `code` and links stop rendering;
+- two numbers for one item.
+
+**Numbering.** One number per item, the one the user replies with. When the source numbers
+its items — the triage inbox — use those numbers as they are, gaps included: never
+renumber a batch from 1. Otherwise number consecutively. Items settled together share one
+block whose header lists every number (`**5, 11 · TASKIFY · …**`).
+
+**After the blocks**, in this order and only what applies: the whole-scope comment
+(`/audit`); the numbers waiting on an answer (`ASK` items, defaults the user may want to
+change), by number only, without restating them; one line on how to reply; sources.
 
 Actions: `KEEP` `DROP` `REPLACE` `UPDATE` `TASKIFY` `MOVE` `MERGE` `SPLIT` `DUP` `ASK`
 
@@ -143,7 +182,7 @@ Actions: `KEEP` `DROP` `REPLACE` `UPDATE` `TASKIFY` `MOVE` `MERGE` `SPLIT` `DUP`
   adjacent angle already lives in another and should point at the same vault note. Say so
   inside the finding ("filed here; `ML/ML.org:120` covers the application side and should
   cite the same note") and let the user decide. Never edit the other file silently.
-- Number findings consecutively and stably — approval happens by number in chat.
+- Keep the numbers stable — approval happens by number in chat.
 - Show actionable findings only. Include `KEEP` lines when the user asks for all,
   or when the point is a completeness check.
 - Sort by position in the source.
